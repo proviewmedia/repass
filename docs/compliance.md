@@ -18,6 +18,7 @@ Every third-party processor Repass Connect's code actually calls, as of this dat
 | **WalletWallet** | Wallet pass generation/hosting (business branding, customer point balance, a customer-id barcode value) | WalletWallet's published Terms/Privacy (walletwallet.dev) |
 | **Square** | (If connected) OAuth-scoped read of payment completion status and sale contact info, plus creation of one reward discount in the merchant's catalog (`ITEMS_WRITE`) — see §2 | Square Developer Terms of Service |
 | **Clover** | (If connected) Read of payment result and the linked customer's phone/email. Read-only: no write scope is requested — see §2 | Clover Platform Agreement |
+| **Shopify** | (If connected) Read of paid order channel and the attached customer's email/phone (protected customer data, Level 2), and a read of the shop's customer list for import (`read_orders`, `read_customers`, read-only). Handles Shopify's mandatory privacy webhooks; see docs/shopify.md | Shopify Partner Program Agreement + API License and Terms of Use |
 | **Resend** | Transactional email delivery (wallet-link emails) | Resend DPA (published at resend.com/legal/dpa) |
 | **Vercel** | Application hosting, environment/secret storage | Vercel DPA (published at vercel.com/legal/dpa) |
 | **Anthropic (Claude / Claude Code)** | AI coding assistant used to build and maintain the Repass Connect codebase — no standing access to production customer data | Anthropic Commercial Terms + DPA (published at anthropic.com/legal) |

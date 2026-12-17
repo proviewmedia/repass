@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { BUSINESS_BRANDING_COLUMNS, toPassBusinessInput, type RewardTier } from "@/lib/wallet";
 import { hasPass, refsFromRow, updatePasses } from "@/lib/passes";
 
-export type PointSource = "manual" | "checkin" | "square" | "clover" | "stripe";
+export type PointSource = "manual" | "checkin" | "square" | "clover" | "stripe" | "shopify";
 
 export interface AwardPointsParams {
   supabase: SupabaseClient;

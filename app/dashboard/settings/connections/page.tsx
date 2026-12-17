@@ -1,8 +1,9 @@
-import { CheckCircle2, CreditCard, Store, Landmark, PlugZap, Users } from "lucide-react";
+import { CheckCircle2, CreditCard, Store, Landmark, PlugZap, ShoppingBag, Users } from "lucide-react";
 import { getCurrentBusiness } from "@/lib/current-business";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import {
   disconnectSquare,
@@ -11,6 +12,8 @@ import {
   importCloverCustomers,
   disconnectStripeConnect,
   importStripeConnectCustomers,
+  disconnectShopify,
+  importShopifyCustomers,
 } from "./actions";
 
 export default async function ConnectionsPage({
@@ -52,6 +55,14 @@ export default async function ConnectionsPage({
     .is("disconnected_at", null)
     .maybeSingle();
 
+  const { data: shopifyConnection } = await supabase
+    .from("pos_connections")
+    .select("provider, connected_at, external_merchant_id")
+    .eq("business_id", business!.id)
+    .eq("provider", "shopify")
+    .is("disconnected_at", null)
+    .maybeSingle();
+
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <p className="text-[14.5px] text-muted-foreground">
@@ -81,6 +92,10 @@ export default async function ConnectionsPage({
           <Alert>Stripe connected — new payments will start earning points.</Alert>
         )}
         {searchParams.disconnected === "stripe" && <Alert>Stripe disconnected.</Alert>}
+        {searchParams.connected === "shopify" && (
+          <Alert>Shopify connected. New in-store sales will start earning points.</Alert>
+        )}
+        {searchParams.disconnected === "shopify" && <Alert>Shopify disconnected.</Alert>}
         {searchParams.imported !== undefined && (
           <Alert>
             Imported {searchParams.imported} new customer{searchParams.imported === "1" ? "" : "s"}
@@ -245,6 +260,78 @@ export default async function ConnectionsPage({
                     Connect Stripe
                   </a>
                 </Button>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex-row items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="tile-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+                  <ShoppingBag className="h-5 w-5 text-indigo-600" strokeWidth={1.5} />
+                </div>
+                <div>
+                  <CardTitle>Shopify POS</CardTitle>
+                  <CardDescription className="mt-0.5">
+                    A paid in-store sale with a customer attached awards them a point, matched by their email or phone.
+                    Online orders don&apos;t count.
+                  </CardDescription>
+                </div>
+              </div>
+              <Badge variant={shopifyConnection ? "success" : "warning"} className="shrink-0">
+                {shopifyConnection ? (
+                  <>
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Connected
+                  </>
+                ) : (
+                  "Not connected"
+                )}
+              </Badge>
+            </CardHeader>
+            <CardContent>
+              {shopifyConnection ? (
+                <div className="flex flex-col gap-3">
+                  <p className="text-[13.5px] text-muted-foreground">{shopifyConnection.external_merchant_id}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <form action={importShopifyCustomers}>
+                      <Button type="submit" size="sm" className="rounded-full">
+                        <Users className="h-4 w-4" />
+                        Import customers
+                      </Button>
+                    </form>
+                    <Button asChild variant="ghost" size="sm" className="rounded-full">
+                      <a href={`/api/shopify/connect?shop=${encodeURIComponent(shopifyConnection.external_merchant_id)}`}>
+                        <PlugZap className="h-4 w-4" />
+                        Reconnect
+                      </a>
+                    </Button>
+                    <form action={disconnectShopify}>
+                      <Button type="submit" variant="ghost" size="sm" className="rounded-full">
+                        Disconnect
+                      </Button>
+                    </form>
+                  </div>
+                </div>
+              ) : (
+                <form action="/api/shopify/connect" method="get" className="flex flex-wrap items-center gap-2">
+                  <label htmlFor="shopify-shop" className="sr-only">
+                    Your Shopify store address
+                  </label>
+                  <Input
+                    id="shopify-shop"
+                    name="shop"
+                    required
+                    placeholder="your-store.myshopify.com"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    className="h-9 w-full max-w-xs"
+                  />
+                  <Button type="submit" size="sm" className="rounded-full">
+                    <PlugZap className="h-4 w-4" />
+                    Connect Shopify
+                  </Button>
+                </form>
               )}
             </CardContent>
           </Card>
