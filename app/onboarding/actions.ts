@@ -61,5 +61,9 @@ export async function createBusiness(formData: FormData) {
     .from("reward_tiers")
     .insert({ business_id: business!.id, points_cost: rewardPointsCost, label: rewardLabel });
 
-  redirect(`/api/stripe/checkout?businessId=${business!.id}`);
+  // Setup is free: the owner designs the card and tries it on their own phone
+  // first. The join link, QR codes and real customer cards unlock when they
+  // subscribe (Go live on the dashboard), as before gated on
+  // subscription_status = "active".
+  redirect("/dashboard?welcome=1");
 }

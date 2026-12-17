@@ -31,7 +31,18 @@ export default async function CustomersPage({
         {searchParams.updated === "1" && <Alert>Customer updated.</Alert>}
         {searchParams.removed === "1" && <Alert>Customer removed.</Alert>}
 
-        <CustomersTable customers={customers || []} />
+        {business.subscription_status !== "active" && (
+          <Alert>
+            Customers can join once you go live. Until then, use &ldquo;Preview on your phone&rdquo; in Card design to
+            try your card.
+          </Alert>
+        )}
+
+        <CustomersTable
+          customers={customers || []}
+          live={business.subscription_status === "active"}
+          goLiveHref={`/api/stripe/checkout?businessId=${business.id}`}
+        />
       </div>
     </main>
   );
