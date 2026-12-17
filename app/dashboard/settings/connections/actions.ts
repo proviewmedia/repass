@@ -5,6 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 import { listCustomers, type PosConnectionRow } from "@/lib/square";
 import { listCustomers as listCloverCustomers, type PosConnectionRow as CloverConnectionRow } from "@/lib/clover";
 import { listCustomers as listStripeCustomers, deauthorize as deauthorizeStripe } from "@/lib/stripe-connect";
+import {
+  listCustomers as listShopifyCustomers,
+  uninstallApp as uninstallShopifyApp,
+  ShopifyReconnectRequired,
+  type ShopifyConnectionRow,
+} from "@/lib/shopify";
 
 export async function disconnectSquare() {
   const supabase = await createClient();
@@ -295,6 +301,107 @@ export async function importCloverCustomers() {
 
     if (error) {
       console.error("Failed to import Clover customer", error);
+      skipped++;
+      continue;
+    }
+
+    existingEmails.add(email);
+    imported++;
+  }
+
+  redirect(`/dashboard/settings/connections?imported=${imported}&skipped=${skipped}`);
+}
+
+export async function disconnectShopify() {
+  const supabase = await createClient();
+  const businessId = await getOwnedBusinessId(supabase);
+
+  const { data: connection } = await supabase
+    .from("pos_connections")
+    .select("id, business_id, external_merchant_id, access_token, refresh_token, token_expires_at")
+    .eq("business_id", businessId)
+    .eq("provider", "shopify")
+    .is("disconnected_at", null)
+    .maybeSingle<ShopifyConnectionRow>();
+
+  // Uninstall on Shopify's side too, so the store stops sending sales and the
+  // grant actually ends. A failure (for example an expired refresh token)
+  // shouldn't block disconnecting locally; the owner can still remove the app
+  // in their Shopify admin.
+  if (connection) {
+    await uninstallShopifyApp(connection).catch((err) => console.error("Failed to uninstall Shopify app", err));
+  }
+
+  await supabase
+    .from("pos_connections")
+    .update({ disconnected_at: new Date().toISOString() })
+    .eq("business_id", businessId)
+    .eq("provider", "shopify");
+
+  redirect("/dashboard/settings/connections?disconnected=shopify");
+}
+
+export async function importShopifyCustomers() {
+  const supabase = await createClient();
+  const businessId = await getOwnedBusinessId(supabase);
+
+  const { data: connection } = await supabase
+    .from("pos_connections")
+    .select("id, business_id, external_merchant_id, access_token, refresh_token, token_expires_at")
+    .eq("business_id", businessId)
+    .eq("provider", "shopify")
+    .is("disconnected_at", null)
+    .maybeSingle<ShopifyConnectionRow>();
+
+  if (!connection) {
+    redirect("/dashboard/settings/connections?error=Connect Shopify first.");
+  }
+
+  const { data: existingCustomers } = await supabase
+    .from("customers")
+    .select("email")
+    .eq("business_id", businessId)
+    .is("removed_at", null);
+
+  const existingEmails = new Set((existingCustomers || []).map((c) => (c.email || "").toLowerCase()).filter(Boolean));
+
+  let shopifyCustomers;
+  try {
+    shopifyCustomers = await listShopifyCustomers(connection!);
+  } catch (err) {
+    console.error("Failed to list Shopify customers", err);
+    if (err instanceof ShopifyReconnectRequired) {
+      redirect("/dashboard/settings/connections?error=Shopify needs you to reconnect before importing. Press Reconnect.");
+    }
+    redirect("/dashboard/settings/connections?error=Couldn't read customers from Shopify. Please try again.");
+  }
+
+  let imported = 0;
+  let skipped = 0;
+
+  for (const sc of shopifyCustomers!) {
+    const email = sc.email?.trim().toLowerCase();
+    if (!email) {
+      skipped++;
+      continue;
+    }
+    if (existingEmails.has(email)) {
+      skipped++;
+      continue;
+    }
+
+    const { error } = await supabase.from("customers").insert({
+      business_id: businessId,
+      first_name: sc.firstName || email.split("@")[0],
+      last_name: sc.lastName,
+      email,
+      phone: sc.phone,
+      points_balance: 0,
+      last_notification: " ",
+    });
+
+    if (error) {
+      console.error("Failed to import Shopify customer", error);
       skipped++;
       continue;
     }
