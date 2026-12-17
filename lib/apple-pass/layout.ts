@@ -91,7 +91,7 @@ export function appleCardLayout(business: PassBusinessInput, customer: PassCusto
   };
 }
 
-type AppleField = { key: string; label?: string; value: string | number; changeMessage?: string; textAlignment?: string };
+export type AppleField = { key: string; label?: string; value: string | number; changeMessage?: string; textAlignment?: string };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -107,6 +107,8 @@ export function appleLayoutFields(layout: AppleCardLayout, notification: { value
   const primaryFields: AppleField[] = [];
   const secondaryFields: AppleField[] = [];
 
+  const toGo = layout.nextReward ? plural(layout.nextReward.pointsCost - layout.balance, unit) : null;
+
   if (layout.stamps) {
     // The circles are in the strip image, so the header carries the count
     // and announces each new stamp.
@@ -117,9 +119,10 @@ export function appleLayoutFields(layout: AppleCardLayout, notification: { value
       changeMessage: "Your card now has %@ stamps",
     });
   } else {
-    // The header is all that shows when cards are stacked in Wallet, so it
-    // repeats the balance; the large field over the strip announces changes.
-    headerFields.push({ key: "points_header", label: "POINTS", value: layout.balance });
+    // The balance shows once, large over the strip, and announces changes.
+    // The header (all that shows when cards are stacked in Wallet) carries
+    // how far the next reward is instead of repeating the balance.
+    if (toGo) headerFields.push({ key: "to_go_header", label: "TO GO", value: toGo });
     primaryFields.push({
       key: "balance",
       label: "POINTS",
@@ -129,19 +132,21 @@ export function appleLayoutFields(layout: AppleCardLayout, notification: { value
   }
 
   if (layout.nextReward) {
-    const remaining = layout.nextReward.pointsCost - layout.balance;
     secondaryFields.push({ key: "reward", label: "NEXT REWARD", value: layout.nextReward.label });
-    secondaryFields.push({
-      key: "to_go",
-      label: "TO GO",
-      value: plural(remaining, unit),
-      textAlignment: "PKTextAlignmentRight",
-    });
+    // Number cards already show what's left in the header.
+    if (layout.stamps) {
+      secondaryFields.push({
+        key: "to_go",
+        label: "TO GO",
+        value: toGo!,
+        textAlignment: "PKTextAlignmentRight",
+      });
+    }
   } else if (layout.rewardReady) {
     secondaryFields.push({ key: "reward", label: "REWARD", value: "Ready to redeem" });
     secondaryFields.push({
       key: "to_go",
-      label: "TO GO",
+      label: "HOW",
       value: "Ask at the counter",
       textAlignment: "PKTextAlignmentRight",
     });
