@@ -33,12 +33,20 @@ export async function addCustomer(formData: FormData) {
 
   const { data: business } = await supabase
     .from("businesses")
-    .select(`id, ${BUSINESS_BRANDING_COLUMNS}`)
+    .select(`id, subscription_status, ${BUSINESS_BRANDING_COLUMNS}`)
     .eq("owner_user_id", user!.id)
     .single();
 
   if (!business) {
     redirect("/onboarding");
+  }
+
+  // Real customer cards start once the shop goes live (same rule as the join
+  // page). Before that, Card design's "Preview on your phone" is the test card.
+  if (business!.subscription_status !== "active") {
+    redirect(
+      `/dashboard/customers?error=${encodeURIComponent("Go live to add customers. Until then, preview your card from Card design.")}`,
+    );
   }
 
   let provisioned;

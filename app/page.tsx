@@ -681,6 +681,10 @@ export default async function Home() {
                 </li>
                 <li>
                   {tickIcon}
+                  <span>Set up and try your card on your own phone free</span>
+                </li>
+                <li>
+                  {tickIcon}
                   <span>Cancel any time from your dashboard</span>
                 </li>
               </ul>
@@ -689,7 +693,7 @@ export default async function Home() {
                 {arrowIcon}
               </Link>
             </div>
-            <p className="price-note">Billed monthly. Cancel whenever, it ends at the end of the period.</p>
+            <p className="price-note">Billing starts when you go live. Cancel whenever, it ends at the end of the period.</p>
           </div>
         </div>
       </section>
@@ -840,7 +844,7 @@ export default async function Home() {
               Start your program
               {arrowIcon}
             </Link>
-            <div className="cta-note">$49 per month. Cancel any time.</div>
+            <div className="cta-note">Set up free. $49 per month once you go live. Cancel any time.</div>
           </div>
         </div>
       </section>

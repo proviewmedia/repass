@@ -19,7 +19,7 @@ export default function SignupPage({
           <CardHeader>
             <Brand href="/" />
             <CardTitle className="mt-3 text-2xl">Start your program</CardTitle>
-            <CardDescription>Create your account — $49/month, cancel anytime.</CardDescription>
+            <CardDescription>Create your account. Set up your card and try it on your phone free, then $49/month when you go live.</CardDescription>
           </CardHeader>
           <CardContent>
             {searchParams.checkEmail ? (

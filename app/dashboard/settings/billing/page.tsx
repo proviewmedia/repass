@@ -92,12 +92,12 @@ export default async function BillingPage() {
               </div>
               <div>
                 <CardTitle>No subscription yet</CardTitle>
-                <CardDescription className="mt-0.5">Subscribe to activate your program and start issuing wallet cards.</CardDescription>
+                <CardDescription className="mt-0.5">Go live to open your sign-up link and QR codes and start issuing cards to customers.</CardDescription>
               </div>
             </CardHeader>
             <CardContent>
               <Button asChild size="sm">
-                <a href={`/api/stripe/checkout?businessId=${business.id}`}>Subscribe — $49/mo</a>
+                <a href={`/api/stripe/checkout?businessId=${business.id}`}>Go live, $49/mo</a>
               </Button>
             </CardContent>
           </Card>

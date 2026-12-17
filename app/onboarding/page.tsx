@@ -50,7 +50,7 @@ export default function OnboardingPage({ searchParams }: { searchParams: { error
                 <Input id="rewardDescription" type="text" name="rewardDescription" defaultValue="A free item" required />
               </div>
 
-              <Button type="submit">Continue to billing</Button>
+              <Button type="submit">Create my card</Button>
             </form>
           </CardContent>
         </Card>

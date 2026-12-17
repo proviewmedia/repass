@@ -32,7 +32,16 @@ function initials(customer: Customer): string {
   return (first + last).toUpperCase() || "?";
 }
 
-export default function CustomersTable({ customers }: { customers: Customer[] }) {
+export default function CustomersTable({
+  customers,
+  live = true,
+  goLiveHref,
+}: {
+  customers: Customer[];
+  /** False until the shop goes live: real customer cards start then. */
+  live?: boolean;
+  goLiveHref?: string;
+}) {
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
@@ -58,43 +67,49 @@ export default function CustomersTable({ customers }: { customers: Customer[] })
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <Badge>{customers.length}</Badge>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="rounded-full">
-                <Plus className="h-4 w-4" />
-                <span className="hidden sm:inline">Add customer</span>
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Add customer</DialogTitle>
-                <DialogDescription>They&apos;ll get a real wallet card and an email with the link right away.</DialogDescription>
-              </DialogHeader>
-              <form action={addCustomer} className="mt-4 flex flex-col gap-4">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="firstName">First name</Label>
-                    <Input id="firstName" type="text" name="firstName" required />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="lastName">Last name</Label>
-                    <Input id="lastName" type="text" name="lastName" required />
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" name="email" required />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="phone">Phone</Label>
-                  <Input id="phone" type="tel" name="phone" required />
-                </div>
-                <Button type="submit" className="self-start">
-                  Add customer
+          {!live && goLiveHref ? (
+            <Button asChild variant="ghost" size="sm" className="rounded-full">
+              <a href={goLiveHref}>Go live to add customers</a>
+            </Button>
+          ) : (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="ghost" size="sm" className="rounded-full">
+                  <Plus className="h-4 w-4" />
+                  <span className="hidden sm:inline">Add customer</span>
                 </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add customer</DialogTitle>
+                  <DialogDescription>They&apos;ll get a real wallet card and an email with the link right away.</DialogDescription>
+                </DialogHeader>
+                <form action={addCustomer} className="mt-4 flex flex-col gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="firstName">First name</Label>
+                      <Input id="firstName" type="text" name="firstName" required />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="lastName">Last name</Label>
+                      <Input id="lastName" type="text" name="lastName" required />
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="email">Email</Label>
+                    <Input id="email" type="email" name="email" required />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input id="phone" type="tel" name="phone" required />
+                  </div>
+                  <Button type="submit" className="self-start">
+                    Add customer
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
       </div>
 
