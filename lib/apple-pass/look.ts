@@ -49,14 +49,20 @@ export function passColors(spec: { color?: string; colorPreset?: string }) {
 export const STRIP_3X = { width: 375 * 3, height: 123 * 3 };
 
 export function stampLayout(total: number) {
-  const rows = total > 10 ? 2 : 1;
-  const perRow = Math.ceil(total / rows);
   const marginX = 60;
   const marginY = 36;
   const gapRatio = 0.35;
-  const byWidth = (STRIP_3X.width - 2 * marginX) / (perRow + gapRatio * (perRow - 1));
-  const byHeight = (STRIP_3X.height - 2 * marginY) / (rows + gapRatio * (rows - 1));
-  const diameter = Math.min(byWidth, byHeight, 150);
+  const sizeFor = (rows: number) => {
+    const perRow = Math.ceil(total / rows);
+    const byWidth = (STRIP_3X.width - 2 * marginX) / (perRow + gapRatio * (perRow - 1));
+    const byHeight = (STRIP_3X.height - 2 * marginY) / (rows + gapRatio * (rows - 1));
+    return Math.min(byWidth, byHeight, 150);
+  };
+  // One row or two, whichever gives the bigger circles (10 stamps read
+  // better as two rows of 5 than one thin row of 10).
+  const rows = total > 1 && sizeFor(2) > sizeFor(1) ? 2 : 1;
+  const perRow = Math.ceil(total / rows);
+  const diameter = sizeFor(rows);
   const gap = diameter * gapRatio;
   const circles: { cx: number; cy: number; r: number; index: number }[] = [];
   const blockHeight = rows * diameter + (rows - 1) * gap;
