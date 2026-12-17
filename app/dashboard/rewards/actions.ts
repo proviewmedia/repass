@@ -95,7 +95,7 @@ export async function createRewardTier(formData: FormData) {
 
   // Apple cards list the rewards and the next one, so refresh them now.
   // WalletWallet cards keep updating on the next points change, as before.
-  await refreshShopCards(supabase, business.id, { appleOnly: true });
+  await refreshShopCards(supabase, business.id, { inHouseOnly: true });
   revalidatePath("/dashboard/rewards");
   redirect("/dashboard/rewards?saved=1");
 }
@@ -122,7 +122,7 @@ export async function updateRewardTier(tierId: string, formData: FormData) {
 
   // Apple cards list the rewards and the next one, so refresh them now.
   // WalletWallet cards keep updating on the next points change, as before.
-  await refreshShopCards(supabase, business.id, { appleOnly: true });
+  await refreshShopCards(supabase, business.id, { inHouseOnly: true });
   revalidatePath("/dashboard/rewards");
   redirect("/dashboard/rewards?saved=1");
 }
@@ -138,7 +138,7 @@ export async function archiveRewardTier(tierId: string) {
 
   // Apple cards list the rewards and the next one, so refresh them now.
   // WalletWallet cards keep updating on the next points change, as before.
-  await refreshShopCards(supabase, business.id, { appleOnly: true });
+  await refreshShopCards(supabase, business.id, { inHouseOnly: true });
   revalidatePath("/dashboard/rewards");
   redirect("/dashboard/rewards?saved=1");
 }

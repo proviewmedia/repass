@@ -5,7 +5,7 @@
 
 import { createHash } from "crypto";
 import { isCustomHexColor, type PassBusinessInput, type PassCustomerInput } from "@/lib/wallet";
-import { passColors } from "@/lib/apple-pass/build";
+import { passColors } from "@/lib/apple-pass/look";
 import { appleCardLayout, nextRewardLine, type AppleCardLayout } from "@/lib/apple-pass/layout";
 import type { GoogleWalletConfig } from "@/lib/google-wallet/config";
 
@@ -135,7 +135,9 @@ export function buildLoyaltyObject(
     state: "ACTIVE",
     loyaltyPoints: balanceFor(layout),
     barcode: { type: "QR_CODE", value: customer.id },
-    textModulesData: [{ id: "next_reward", header: "Next reward", body: nextRewardLine(layout) }],
+    textModulesData: nextRewardLine(layout).trim()
+      ? [{ id: "next_reward", header: "Next reward", body: nextRewardLine(layout) }]
+      : [],
     // Stamp circles are drawn into a per-card hero image, like the Apple strip.
     ...(layout.stamps
       ? {

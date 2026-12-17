@@ -1,13 +1,16 @@
 // Hosted "Add to Wallet" page for in-house Apple passes. This is the link
 // customers get by email and on the join success screen when a business uses
 // in-house Apple passes. iPhone and Mac get the Apple pass Repass signs;
-// Android gets the Google Wallet card WalletWallet still issues.
+// Android gets the Google Wallet card: Repass's own when Google is in house
+// (see lib/google-wallet), otherwise the one WalletWallet issues.
 
 import { headers } from "next/headers";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { loadApplePass } from "@/lib/apple-pass/store";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { usesInHouseGooglePasses } from "@/lib/google-wallet/config";
+import { googlePreviewSaveUrl } from "@/lib/google-wallet/cards";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +54,12 @@ export default async function WalletPassPage({ params }: { params: { serial: str
 
   const businessName = pass.spec.organizationName;
   const appleHref = `/api/wallet/apple/download/${encodeURIComponent(pass.serial_number)}`;
-  const googleHref = await googleLinkFor(pass.customer_id);
+  // A shop's preview card has no customer; its Google twin is the shop's
+  // Google preview card.
+  const googleHref =
+    pass.is_preview && usesInHouseGooglePasses(pass.business_id)
+      ? googlePreviewSaveUrl(pass.business_id)
+      : await googleLinkFor(pass.customer_id);
   const showApple = !isAndroid || !googleHref;
   const showGoogle = Boolean(googleHref) && !isApple;
 

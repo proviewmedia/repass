@@ -22,7 +22,7 @@ async function requireOwnedCustomer(customerId: string, options: { includeRemove
   let query = supabase
     .from("customers")
     .select(
-      `id, first_name, last_name, email, business_id, points_balance, last_notification, walletwallet_serial, apple_pass_serial, share_url, removed_at, businesses!inner(owner_user_id, ${BUSINESS_BRANDING_COLUMNS})`,
+      `id, first_name, last_name, email, business_id, points_balance, last_notification, walletwallet_serial, apple_pass_serial, google_wallet_object_id, share_url, removed_at, businesses!inner(owner_user_id, ${BUSINESS_BRANDING_COLUMNS})`,
     )
     .eq("id", customerId);
 
@@ -42,6 +42,7 @@ async function requireOwnedCustomer(customerId: string, options: { includeRemove
     last_notification: string;
     walletwallet_serial: string | null;
     apple_pass_serial: string | null;
+    google_wallet_object_id: string | null;
     share_url: string | null;
     removed_at: string | null;
     businesses: BusinessBrandingRow & { owner_user_id: string };

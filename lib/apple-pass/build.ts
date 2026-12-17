@@ -124,7 +124,7 @@ export function specToPassJson(spec: PassSpec, identity: ApplePassIdentity, conf
   return passJson;
 }
 
-async function fetchImageBytes(url: string | undefined): Promise<Buffer | null> {
+export async function fetchImageBytes(url: string | undefined): Promise<Buffer | null> {
   if (!url || !/^https:\/\//.test(url)) return null;
   try {
     const res = await fetch(url, { cache: "no-store" });
@@ -175,7 +175,7 @@ async function toSlotImages(source: Buffer, slot: Slot): Promise<Record<string, 
 // Stamp circles drawn into the strip image, so a stamp card looks like a
 // punch card instead of a row of text dots. The circles themselves come from
 // lib/apple-pass/look.ts, which the dashboard preview draws from too.
-async function stampStripImages(
+export async function stampStripImages(
   stamps: { filled: number; total: number },
   colors: ReturnType<typeof passColors>,
   photo: Buffer | null,
