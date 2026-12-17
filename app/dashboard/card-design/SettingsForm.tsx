@@ -12,7 +12,9 @@ import {
   type RewardTier,
   type PointsDisplayStyle,
 } from "@/lib/wallet";
-import { appleCardLayout } from "@/lib/apple-pass/layout";
+import { appleCardLayout, appleLayoutFields } from "@/lib/apple-pass/layout";
+import { passColors } from "@/lib/apple-pass/look";
+import ApplePreview from "./ApplePreview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -194,7 +196,6 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
   }
 
   const showWideOnGoogle = walletView === "google" && wideLogo.preview && !wideLogo.removed;
-  const headerLogoSrc = walletView === "apple" ? logo.preview || wideLogo.preview : logo.preview;
 
   const PREVIEW_BALANCE = 3;
   const previewPointsValue = renderPointsValue(PREVIEW_BALANCE, rewardTiers, pointsDisplayStyle);
@@ -217,12 +218,17 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
     },
     { id: "preview", pointsBalance: PREVIEW_BALANCE, notification: " " },
   );
-  const appleUnit = appleLayout.style === "stamps" ? "stamp" : "point";
-  const appleToGo = appleLayout.nextReward
-    ? `${appleLayout.nextReward.pointsCost - appleLayout.balance} ${appleUnit}${appleLayout.nextReward.pointsCost - appleLayout.balance === 1 ? "" : "s"}`
-    : appleLayout.rewardReady
-      ? "Ask at the counter"
-      : "";
+  // Same fields, colors and logo the signed Apple pass uses.
+  const appleFields = appleLayoutFields(appleLayout, { value: " " });
+  const appleColors =
+    colorMode === "custom" ? passColors({ color: customColor }) : passColors({ colorPreset });
+  const appleLogoSrc =
+    (logo.preview && !logo.removed ? logo.preview : null) ||
+    (wideLogo.preview && !wideLogo.removed ? wideLogo.preview : null) ||
+    `/api/card-preview/letter-logo?${new URLSearchParams({
+      name: name || "Your Business",
+      color: colorMode === "custom" ? customColor : colorPreset,
+    })}`;
 
   return (
     <div className="settings-layout">
@@ -318,29 +324,15 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
         <Card>
           <CardHeader>
             <CardTitle>Card images</CardTitle>
-            <CardDescription>All optional except the logo — shown across Apple &amp; Google Wallet.</CardDescription>
+            <CardDescription>Both optional. With no logo, the card shows the first letter of your business name.</CardDescription>
           </CardHeader>
           <CardContent>
             <ImageField
-              label="Logo (160×160)"
+              label="Logo (optional)"
               hint="Top left of the card. A PNG with a transparent background looks best."
               fieldName="logo"
               removeFieldName="removeLogo"
               field={logo}
-            />
-            <ImageField
-              label="Wide logo (1280×400, optional)"
-              hint="Replaces the round logo and name on Google Wallet with a wide wordmark."
-              fieldName="wideLogo"
-              removeFieldName="removeWideLogo"
-              field={wideLogo}
-            />
-            <ImageField
-              label="Thumbnail (180×180, optional)"
-              hint="Shown top right of the card on Google Wallet. Apple's loyalty card style has no thumbnail."
-              fieldName="thumbnail"
-              removeFieldName="removeThumbnail"
-              field={thumbnail}
             />
             <ImageField
               label="Banner image (1125×369, optional)"
@@ -349,13 +341,34 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
               removeFieldName="removeStrip"
               field={strip}
             />
-            <ImageField
-              label="Notification icon (120×120, optional)"
-              hint="Used for iOS lock-screen notifications only — not visible on the card face."
-              fieldName="icon"
-              removeFieldName="removeIcon"
-              field={icon}
-            />
+            <details className="flex flex-col gap-3">
+              <summary className="cursor-pointer text-[13px] font-medium text-muted-foreground">
+                More images (optional)
+              </summary>
+              <div className="mt-3 flex flex-col gap-4">
+                <ImageField
+                  label="Wide logo (1280×400, optional)"
+                  hint="Replaces the round logo and name on Google Wallet with a wide wordmark."
+                  fieldName="wideLogo"
+                  removeFieldName="removeWideLogo"
+                  field={wideLogo}
+                />
+                <ImageField
+                  label="Thumbnail (180×180, optional)"
+                  hint="Shown top right of the card on Google Wallet. Apple's loyalty card style has no thumbnail."
+                  fieldName="thumbnail"
+                  removeFieldName="removeThumbnail"
+                  field={thumbnail}
+                />
+                <ImageField
+                  label="Notification icon (120×120, optional)"
+                  hint="Used for iOS lock-screen notifications only — not visible on the card face."
+                  fieldName="icon"
+                  removeFieldName="removeIcon"
+                  field={icon}
+                />
+              </div>
+            </details>
           </CardContent>
         </Card>
 
@@ -510,7 +523,9 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
 
       <div className="card-preview-wrap">
         <span className="auth-sub" style={{ marginBottom: 10, display: "block" }}>
-          Live preview (close approximation — use &ldquo;Preview on your phone&rdquo; for the exact card)
+          {walletView === "apple"
+            ? "Your Apple Wallet card, shown with 3 points as an example."
+            : "Android cards still come from WalletWallet, so this Google view is close but not exact."}
         </span>
 
         <div className="card-preview-toggle">
@@ -530,96 +545,46 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
           </button>
         </div>
 
-        <div className="card-preview" style={{ background: swatchHex }}>
-          {!showBack ? (
-            <>
-              <div className="card-preview-head">
-                <div className="card-preview-head-left">
-                  {showWideOnGoogle ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={wideLogo.preview!} alt="Wide logo" className="card-preview-wide-logo" />
-                  ) : (
-                    <>
-                      {headerLogoSrc ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={headerLogoSrc} alt="Logo" className="card-preview-logo" />
-                      ) : (
-                        <div className="card-preview-logo card-preview-logo--placeholder">
-                          {(name || "?").charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                      <span>{name || "Your Business"}</span>
-                    </>
-                  )}
-                </div>
-                <div className="card-preview-header-field">
-                  {walletView === "apple" && appleLayout.stamps ? (
-                    <>
-                      <span className="card-preview-label">STAMPS</span>
-                      <span>
-                        {appleLayout.stamps.filled}/{appleLayout.stamps.total}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="card-preview-label">POINTS</span>
-                      <span>{walletView === "apple" ? appleLayout.balance : previewHeaderValue}</span>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {walletView === "apple" ? (
-                <>
-                  <div className="card-preview-strip-zone">
-                    {strip.preview && !strip.removed && (
+        {walletView === "apple" ? (
+          <ApplePreview
+            name={name || "Your Business"}
+            layout={appleLayout}
+            fields={appleFields}
+            colors={appleColors}
+            logoSrc={appleLogoSrc}
+            bannerSrc={strip.preview && !strip.removed ? strip.preview : null}
+            qrSrc={mockQr}
+            showBack={showBack}
+          />
+        ) : (
+          <div className="card-preview" style={{ background: swatchHex }}>
+            {!showBack ? (
+              <>
+                <div className="card-preview-head">
+                  <div className="card-preview-head-left">
+                    {showWideOnGoogle ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={strip.preview} alt="Banner" className="card-preview-strip" />
-                    )}
-                    {appleLayout.stamps ? (
-                      <div
-                        className="card-preview-stamps"
-                        style={{
-                          gridTemplateColumns: `repeat(${Math.ceil(appleLayout.stamps.total / (appleLayout.stamps.total > 10 ? 2 : 1))}, 22px)`,
-                        }}
-                      >
-                        {Array.from({ length: appleLayout.stamps.total }, (_, i) => (
-                          <span
-                            key={i}
-                            className={`card-preview-stamp${i < appleLayout.stamps!.filled ? " card-preview-stamp--filled" : ""}`}
-                          />
-                        ))}
-                      </div>
+                      <img src={wideLogo.preview!} alt="Wide logo" className="card-preview-wide-logo" />
                     ) : (
-                      <div className="card-preview-balance">
-                        <span className="card-preview-label">POINTS</span>
-                        <span>{appleLayout.balance}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="card-preview-fields-row">
-                    {appleLayout.nextReward || appleLayout.rewardReady ? (
                       <>
-                        <div className="card-preview-field card-preview-field--text">
-                          <span className="card-preview-label">{appleLayout.nextReward ? "NEXT REWARD" : "REWARD"}</span>
-                          <span>{appleLayout.nextReward ? appleLayout.nextReward.label : "Ready to redeem"}</span>
-                        </div>
-                        <div className="card-preview-field card-preview-field--right card-preview-field--text">
-                          <span className="card-preview-label">TO GO</span>
-                          <span>{appleToGo}</span>
-                        </div>
+                        {logo.preview && !logo.removed ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={logo.preview} alt="Logo" className="card-preview-logo" />
+                        ) : (
+                          <div className="card-preview-logo card-preview-logo--placeholder">
+                            {(name || "?").charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <span>{name || "Your Business"}</span>
                       </>
-                    ) : (
-                      <div className="card-preview-field card-preview-field--text">
-                        <span className="card-preview-label">PROGRAM</span>
-                        <span>{appleLayout.programName}</span>
-                      </div>
                     )}
                   </div>
-                </>
-              ) : (
-                <>
+                  <div className="card-preview-header-field">
+                    <span className="card-preview-label">POINTS</span>
+                    <span>{previewHeaderValue}</span>
+                  </div>
+                </div>
+
                 <div className="card-preview-strip-zone">
                   {strip.preview && !strip.removed && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -639,90 +604,33 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
                   </div>
                 </div>
 
-                </>
-              )}
-
-              <div className="card-preview-qr-wrap">
-                {mockQr && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={mockQr} alt="QR code" className="card-preview-qr" />
-                )}
-                {walletView === "google" && <div className="card-preview-caption">PREVIEW-0000</div>}
-              </div>
-
-              {walletView === "apple" && (
-                <div className="card-preview-footer">
-                  <span className="card-preview-footer-icon" />
-                  <span>{name || "Your Business"}</span>
+                <div className="card-preview-qr-wrap">
+                  {mockQr && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={mockQr} alt="QR code" className="card-preview-qr" />
+                  )}
+                  <div className="card-preview-caption">PREVIEW-0000</div>
                 </div>
-              )}
 
-              {walletView === "google" && thumbnail.preview && !thumbnail.removed && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={thumbnail.preview} alt="Thumbnail" className="card-preview-thumbnail" />
-              )}
-            </>
-          ) : (
-            <div className="card-preview-back">
-              <div className="card-preview-back-field">
-                <span className="card-preview-label">Notifications</span>
-                <span>(blank until a reward fires)</span>
+                {thumbnail.preview && !thumbnail.removed && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={thumbnail.preview} alt="Thumbnail" className="card-preview-thumbnail" />
+                )}
+              </>
+            ) : (
+              <div className="card-preview-back">
+                <div className="card-preview-back-field">
+                  <span className="card-preview-label">Notifications</span>
+                  <span>(blank until a reward fires)</span>
+                </div>
+                <div className="card-preview-back-field">
+                  <span className="card-preview-label">Next reward</span>
+                  <span>{previewNextReward}</span>
+                </div>
               </div>
-              <div className="card-preview-back-field">
-                <span className="card-preview-label">Next reward</span>
-                <span>{walletView === "apple" ? (appleLayout.nextReward ? `${appleLayout.nextReward.pointsCost - appleLayout.balance} more ${appleUnit}${appleLayout.nextReward.pointsCost - appleLayout.balance === 1 ? "" : "s"} to ${appleLayout.nextReward.label}` : appleLayout.rewardReady ? "You have a reward ready to redeem" : "") : previewNextReward}</span>
-              </div>
-              {walletView === "apple" && (
-                <>
-                  <div className="card-preview-back-field">
-                    <span className="card-preview-label">Program</span>
-                    <span>{appleLayout.programName}</span>
-                  </div>
-                  {appleLayout.rewards.length > 0 && (
-                    <div className="card-preview-back-field">
-                      <span className="card-preview-label">Rewards</span>
-                      <span style={{ whiteSpace: "pre-line" }}>
-                        {appleLayout.rewards
-                          .map((r) => `${r.label}: ${r.pointsCost} ${appleUnit}${r.pointsCost === 1 ? "" : "s"}`)
-                          .join("\n")}
-                      </span>
-                    </div>
-                  )}
-                  {appleLayout.rewardTerms && (
-                    <div className="card-preview-back-field">
-                      <span className="card-preview-label">Terms</span>
-                      <span>{appleLayout.rewardTerms}</span>
-                    </div>
-                  )}
-                  {appleLayout.address && (
-                    <div className="card-preview-back-field">
-                      <span className="card-preview-label">Address</span>
-                      <span>{appleLayout.address}</span>
-                    </div>
-                  )}
-                  {appleLayout.phone && (
-                    <div className="card-preview-back-field">
-                      <span className="card-preview-label">Phone</span>
-                      <span>{appleLayout.phone}</span>
-                    </div>
-                  )}
-                  {appleLayout.websiteUrl && (
-                    <div className="card-preview-back-field">
-                      <span className="card-preview-label">Website</span>
-                      <span>{appleLayout.websiteUrl}</span>
-                    </div>
-                  )}
-                  {appleLayout.reviewUrl && (
-                    <div className="card-preview-back-field">
-                      <span className="card-preview-label">Leave us a review</span>
-                      <span>{appleLayout.reviewUrl}</span>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         <Button
           type="button"

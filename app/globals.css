@@ -607,3 +607,33 @@ footer { padding: 56px 0 40px; border-top: 1px solid var(--border); }
   /* Colour-critical: without this the star row and dark theme print blank. */
   .rposter { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Apple card preview (app/dashboard/card-design/ApplePreview.tsx). Sizes follow
+   Apple's store card at about 88% scale: logo up to 160 by 50 points, a full
+   width 375 by 123 strip with the primary field over it, then the secondary
+   row and the barcode. */
+.apple-preview {
+  position: relative; width: 100%; border-radius: 16px; overflow: hidden; padding: 12px 0 16px;
+  display: flex; flex-direction: column; gap: 10px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  box-shadow: 0 20px 40px -24px #0a0a1f60;
+}
+.apple-preview--back { padding: 18px 16px; gap: 14px; }
+.apple-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; min-height: 44px; }
+.apple-preview-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.apple-preview-logo { max-height: 44px; max-width: 140px; object-fit: contain; flex-shrink: 0; }
+.apple-preview-logo-text { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apple-preview-header-fields { display: flex; gap: 12px; flex-shrink: 0; }
+.apple-preview-strip { position: relative; width: 100%; aspect-ratio: 375 / 123; }
+.apple-preview-strip-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.apple-preview-primary { position: absolute; left: 12px; top: 10px; display: flex; flex-direction: column; text-shadow: 0 1px 2px #0003; }
+.apple-preview-primary-value { font-size: 44px; font-weight: 300; line-height: 1; letter-spacing: -0.01em; }
+.apple-preview-primary-label { font-size: 13px; font-weight: 500; margin-top: 2px; }
+.apple-preview-secondary { display: flex; justify-content: space-between; gap: 12px; padding: 0 12px; }
+.apple-preview-field { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.apple-preview-field--right { align-items: flex-end; text-align: right; }
+.apple-preview-label { font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.apple-preview-value { font-size: 15px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apple-preview-barcode { display: flex; justify-content: center; padding-top: 6px; }
+.apple-preview-barcode img { width: 118px; height: 118px; background: #fff; border-radius: 8px; padding: 6px; }
+.apple-preview-back-field { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
