@@ -36,9 +36,32 @@ PNG and sized for Wallet with `sharp`. If a shop has no icon, the logo is
 used, then a plain square in the card color. `storeCard` has no thumbnail
 slot, so the thumbnail image is not used on in-house Apple cards.
 
-Difference from WalletWallet: the points total appears in both the header and
-the front of the card, and only the header carries the "You now have %@
-points" change message, so one sale produces one banner instead of two.
+Layout (lib/apple-pass/layout.ts), modeled on Apple's store card. Passes
+built before this layout existed keep the old one until their next update.
+
+- **Number style:** the balance is the large field over the strip image and
+  carries the "You now have %@ points" change message. The header repeats the
+  balance, since it is all that shows when cards are stacked.
+- **Stamp style:** circles sized to the next reward (up to 20, two rows above
+  10) are drawn into the strip image with `sharp`, over the shop's strip photo
+  darkened a little, or over the card color. The header shows "3/10" and
+  announces each new stamp. Above 20 the card falls back to the number style.
+- **Row below:** next reward and how many points or stamps to go, or "Ready to
+  redeem", or the program name when the shop has no rewards.
+- **Back:** the notifications anchor (unchanged), next reward, program, every
+  reward with its cost, and the shop's terms, address, phone, website and
+  review link when set.
+- **Lock screen:** with an address saved in Card design, the pass carries that
+  location (looked up with OpenStreetMap Nominatim on save). iOS decides when
+  to suggest the card and may show its own wording.
+
+WalletWallet cards keep buildPassBody's layout. Rewards page changes refresh
+Apple cards right away; WalletWallet cards still pick them up on the next
+points change.
+
+Shop details need migration `20261217130000_card_details.sql` (six optional
+`card_*` columns on `businesses`). Apply it before deploying this code,
+because every card query selects those columns.
 
 ### Web service (called by Wallet, not by people)
 

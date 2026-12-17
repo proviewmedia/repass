@@ -4,14 +4,14 @@ import SettingsForm from "./SettingsForm";
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: { error?: string; saved?: string; previewUrl?: string };
+  searchParams: { error?: string; saved?: string; previewUrl?: string; addressNotFound?: string };
 }) {
   const { supabase, business: currentBusiness } = await getCurrentBusiness();
 
   const { data: business } = await supabase
     .from("businesses")
     .select(
-      "name, program_name, color_preset, logo_url, wide_logo_url, icon_url, thumbnail_url, strip_url, sharing_prohibited, points_per_action, points_display_style",
+      "name, program_name, color_preset, logo_url, wide_logo_url, icon_url, thumbnail_url, strip_url, sharing_prohibited, points_per_action, points_display_style, card_website_url, card_phone, card_reward_terms, card_address, card_latitude, card_longitude, review_url",
     )
     .eq("id", currentBusiness.id)
     .single();
@@ -31,7 +31,7 @@ export default async function SettingsPage({
         <div className="dash-head">
           <div>
             <h1>Card Design</h1>
-            <p className="auth-sub">Changes to your card&apos;s name, color, or logo push live to every customer&apos;s wallet.</p>
+            <p className="auth-sub">Changes to your card&apos;s name, color, images, or shop details push live to every customer&apos;s wallet.</p>
           </div>
         </div>
 
@@ -48,11 +48,18 @@ export default async function SettingsPage({
             allowSharing: !business!.sharing_prohibited,
             pointsPerAction: business!.points_per_action,
             pointsDisplayStyle: business!.points_display_style === "stamps" ? "stamps" : "number",
+            cardWebsiteUrl: business!.card_website_url || "",
+            cardPhone: business!.card_phone || "",
+            cardRewardTerms: business!.card_reward_terms || "",
+            cardAddress: business!.card_address || "",
+            hasLocation: business!.card_latitude != null && business!.card_longitude != null,
+            reviewUrl: business!.review_url,
           }}
           rewardTiers={rewardTiers}
           error={searchParams.error}
           saved={searchParams.saved === "1"}
           previewUrl={searchParams.previewUrl}
+          addressNotFound={searchParams.addressNotFound === "1"}
         />
       </div>
     </main>

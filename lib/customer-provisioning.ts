@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toPassBusinessInput, type BusinessBrandingRow } from "@/lib/wallet";
 import { issuePass, passColumns } from "@/lib/passes";
+import { fetchActiveRewardTiers } from "@/lib/reward-tiers";
 
 export interface ProvisionCustomerParams {
   supabase: SupabaseClient;
@@ -65,7 +66,8 @@ export async function provisionCustomerPass({
   const customerId = existing?.id ?? randomUUID();
   const startingBalance = existing?.points_balance ?? 0;
 
-  const pass = await issuePass(business.id, toPassBusinessInput(business), {
+  const rewardTiers = await fetchActiveRewardTiers(supabase, business.id);
+  const pass = await issuePass(business.id, toPassBusinessInput(business, rewardTiers), {
     id: customerId,
     pointsBalance: startingBalance,
     notification: NOT_STARTED,

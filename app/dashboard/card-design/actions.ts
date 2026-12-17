@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isCustomHexColor, type RewardTier, type PointsDisplayStyle } from "@/lib/wallet";
-import { refsFromRow, updatePasses, upsertPreviewPass } from "@/lib/passes";
+import { isCustomHexColor, type CardDetails, type RewardTier, type PointsDisplayStyle } from "@/lib/wallet";
+import { upsertPreviewPass } from "@/lib/passes";
+import { refreshShopCards } from "@/lib/card-refresh";
+import { geocodeAddress } from "@/lib/geocode";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const COLOR_PRESETS = ["dark", "blue", "green", "red", "purple", "orange"];
@@ -61,6 +63,44 @@ function parseBrandingFields(formData: FormData) {
   return { name, programName, colorPreset, sharingProhibited, pointsDisplayStyle };
 }
 
+function limitText(value: FormDataEntryValue | null, max: number): string | null {
+  const text = String(value || "").trim().slice(0, max);
+  return text ? text : null;
+}
+
+// Shop details for the back of the Apple card. The address is looked up on
+// the map only when it changed, so saving other settings doesn't call out.
+async function parseCardDetails(
+  formData: FormData,
+  current: { card_address: string | null; card_latitude: number | null; card_longitude: number | null; review_url: string | null },
+): Promise<{ details: CardDetails; addressNotFound: boolean }> {
+  const address = limitText(formData.get("cardAddress"), 200);
+  let latitude = current.card_latitude;
+  let longitude = current.card_longitude;
+  let addressNotFound = false;
+  if (!address) {
+    latitude = null;
+    longitude = null;
+  } else if (address !== current.card_address || latitude == null || longitude == null) {
+    const found = await geocodeAddress(address);
+    latitude = found?.latitude ?? null;
+    longitude = found?.longitude ?? null;
+    addressNotFound = !found;
+  }
+  return {
+    details: {
+      websiteUrl: limitText(formData.get("cardWebsiteUrl"), 200),
+      phone: limitText(formData.get("cardPhone"), 40),
+      rewardTerms: limitText(formData.get("cardRewardTerms"), 500),
+      address,
+      latitude,
+      longitude,
+      reviewUrl: current.review_url,
+    },
+    addressNotFound,
+  };
+}
+
 async function fetchActiveTiers(supabase: SupabaseClient, businessId: string): Promise<RewardTier[]> {
   const { data } = await supabase
     .from("reward_tiers")
@@ -83,7 +123,7 @@ export async function updateSettings(formData: FormData) {
 
   const { data: business } = await supabase
     .from("businesses")
-    .select("id, logo_url, wide_logo_url, icon_url, thumbnail_url, strip_url")
+    .select("id, logo_url, wide_logo_url, icon_url, thumbnail_url, strip_url, card_address, card_latitude, card_longitude, review_url")
     .eq("owner_user_id", user!.id)
     .single();
 
@@ -119,9 +159,17 @@ export async function updateSettings(formData: FormData) {
     redirect(`/dashboard/card-design?error=${encodeURIComponent((err as Error).message)}`);
   }
 
+  const { details, addressNotFound } = await parseCardDetails(formData, business!);
+
   const { error } = await supabase
     .from("businesses")
     .update({
+      card_website_url: details.websiteUrl,
+      card_phone: details.phone,
+      card_reward_terms: details.rewardTerms,
+      card_address: details.address,
+      card_latitude: details.latitude,
+      card_longitude: details.longitude,
       name,
       program_name: programName,
       color_preset: colorPreset,
@@ -140,42 +188,14 @@ export async function updateSettings(formData: FormData) {
     redirect(`/dashboard/card-design?error=${encodeURIComponent(error.message)}`);
   }
 
-  // Card design lives on every issued pass — push the refreshed branding to
+  // Card design lives on every issued pass, so push the refreshed branding to
   // everyone. WalletWallet no-ops (no push, no quota cost) for anyone whose card
-  // body didn't actually change.
-  const { data: customers } = await supabase
-    .from("customers")
-    .select("id, points_balance, last_notification, walletwallet_serial, apple_pass_serial")
-    .eq("business_id", business!.id)
-    .is("removed_at", null)
-    .or("walletwallet_serial.not.is.null,apple_pass_serial.not.is.null");
-
-  const rewardTiers = await fetchActiveTiers(supabase, business!.id);
-
-  const branding = {
-    name,
-    programName,
-    colorPreset,
-    logoUrl,
-    wideLogoUrl,
-    iconUrl,
-    thumbnailUrl,
-    stripUrl,
-    sharingProhibited,
-    rewardTiers,
-    pointsDisplayStyle,
-  };
-  for (const customer of customers || []) {
-    await updatePasses(refsFromRow(customer), branding, {
-      id: customer.id,
-      pointsBalance: customer.points_balance,
-      notification: customer.last_notification,
-    }).catch((err) => console.error(`Failed to refresh pass for customer ${customer.id}`, err));
-  }
+  // body didn't actually change, and so does the Apple side.
+  await refreshShopCards(supabase, business!.id);
 
   revalidatePath("/dashboard/card-design");
   revalidatePath("/dashboard");
-  redirect("/dashboard/card-design?saved=1");
+  redirect(addressNotFound ? "/dashboard/card-design?saved=1&addressNotFound=1" : "/dashboard/card-design?saved=1");
 }
 
 // Generates/refreshes a real, non-customer preview pass against the current
@@ -193,7 +213,7 @@ export async function previewCard(formData: FormData) {
 
   const { data: business } = await supabase
     .from("businesses")
-    .select("id, preview_serial, logo_url, wide_logo_url, icon_url, thumbnail_url, strip_url")
+    .select("id, preview_serial, logo_url, wide_logo_url, icon_url, thumbnail_url, strip_url, card_address, card_latitude, card_longitude, review_url")
     .eq("owner_user_id", user!.id)
     .single();
 
@@ -225,8 +245,10 @@ export async function previewCard(formData: FormData) {
   }
 
   const rewardTiers = await fetchActiveTiers(supabase, business!.id);
+  const { details: cardDetails } = await parseCardDetails(formData, business!);
 
   const branding = {
+    cardDetails,
     name,
     programName,
     colorPreset,
