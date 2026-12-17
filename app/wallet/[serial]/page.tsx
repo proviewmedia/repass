@@ -35,7 +35,10 @@ export default async function WalletPassPage({ params }: { params: { serial: str
   const pass = await loadApplePass(params.serial);
   const userAgent = headers().get("user-agent") || "";
   const isAndroid = /android/i.test(userAgent);
-  const isApple = /iphone|ipad|ipod|macintosh/i.test(userAgent);
+  // Phones get their own wallet's button. A computer gets both, since either
+  // save link works from a desktop browser (Google's opens on the web, and
+  // Apple's opens the pass on a Mac).
+  const isIPhone = /iphone|ipad|ipod/i.test(userAgent);
 
   if (!pass || pass.voided) {
     return (
@@ -61,7 +64,7 @@ export default async function WalletPassPage({ params }: { params: { serial: str
       ? googlePreviewSaveUrl(pass.business_id)
       : await googleLinkFor(pass.customer_id);
   const showApple = !isAndroid || !googleHref;
-  const showGoogle = Boolean(googleHref) && !isApple;
+  const showGoogle = Boolean(googleHref) && !isIPhone;
 
   return (
     <main className="auth-page">
