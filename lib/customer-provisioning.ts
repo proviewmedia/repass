@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createPass, toPassBusinessInput, type BusinessBrandingRow } from "@/lib/wallet";
+import { toPassBusinessInput, type BusinessBrandingRow } from "@/lib/wallet";
+import { issuePass, passColumns } from "@/lib/passes";
 
 export interface ProvisionCustomerParams {
   supabase: SupabaseClient;
@@ -39,6 +40,7 @@ export async function provisionCustomerPass({
     .eq("email", email)
     .is("removed_at", null)
     .is("walletwallet_serial", null)
+    .is("apple_pass_serial", null)
     .maybeSingle();
 
   // A previously removed customer is reclaimed too, not just a dormant one.
@@ -63,7 +65,7 @@ export async function provisionCustomerPass({
   const customerId = existing?.id ?? randomUUID();
   const startingBalance = existing?.points_balance ?? 0;
 
-  const pass = await createPass(toPassBusinessInput(business), {
+  const pass = await issuePass(business.id, toPassBusinessInput(business), {
     id: customerId,
     pointsBalance: startingBalance,
     notification: NOT_STARTED,
@@ -74,9 +76,7 @@ export async function provisionCustomerPass({
     last_name: lastName,
     email,
     phone,
-    walletwallet_serial: pass.serialNumber,
-    share_url: pass.shareUrl,
-    google_save_url: pass.googleSaveUrl,
+    ...passColumns(pass),
     last_notification: NOT_STARTED,
     // Clears the flag when the row being claimed was a removed customer.
     removed_at: null,

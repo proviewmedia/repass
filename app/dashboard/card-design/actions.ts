@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createPass, isCustomHexColor, updatePass, type RewardTier, type PointsDisplayStyle } from "@/lib/wallet";
+import { isCustomHexColor, type RewardTier, type PointsDisplayStyle } from "@/lib/wallet";
+import { refsFromRow, updatePasses, upsertPreviewPass } from "@/lib/passes";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const COLOR_PRESETS = ["dark", "blue", "green", "red", "purple", "orange"];
@@ -144,10 +145,10 @@ export async function updateSettings(formData: FormData) {
   // body didn't actually change.
   const { data: customers } = await supabase
     .from("customers")
-    .select("id, points_balance, last_notification, walletwallet_serial")
+    .select("id, points_balance, last_notification, walletwallet_serial, apple_pass_serial")
     .eq("business_id", business!.id)
     .is("removed_at", null)
-    .not("walletwallet_serial", "is", null);
+    .or("walletwallet_serial.not.is.null,apple_pass_serial.not.is.null");
 
   const rewardTiers = await fetchActiveTiers(supabase, business!.id);
 
@@ -165,7 +166,7 @@ export async function updateSettings(formData: FormData) {
     pointsDisplayStyle,
   };
   for (const customer of customers || []) {
-    await updatePass(customer.walletwallet_serial!, branding, {
+    await updatePasses(refsFromRow(customer), branding, {
       id: customer.id,
       pointsBalance: customer.points_balance,
       notification: customer.last_notification,
@@ -240,18 +241,19 @@ export async function previewCard(formData: FormData) {
   };
   const previewCustomer = { id: `preview-${business!.id}`, pointsBalance: 3, notification: " " };
 
-  let serial = business!.preview_serial;
+  let previewUrl: string;
   try {
-    if (serial) {
-      await updatePass(serial, branding, previewCustomer);
-    } else {
-      const created = await createPass(branding, previewCustomer);
-      serial = created.serialNumber;
-      await supabase.from("businesses").update({ preview_serial: serial }).eq("id", business!.id);
+    const preview = await upsertPreviewPass(business!.id, business!.preview_serial, branding, previewCustomer);
+    previewUrl = preview.previewUrl;
+    if (preview.newWalletwalletPreviewSerial) {
+      await supabase
+        .from("businesses")
+        .update({ preview_serial: preview.newWalletwalletPreviewSerial })
+        .eq("id", business!.id);
     }
   } catch (err) {
     redirect(`/dashboard/card-design?error=${encodeURIComponent("Preview failed: " + (err as Error).message)}`);
   }
 
-  redirect(`/dashboard/card-design?previewUrl=${encodeURIComponent(`https://api.walletwallet.dev/p/${serial}`)}`);
+  redirect(`/dashboard/card-design?previewUrl=${encodeURIComponent(previewUrl!)}`);
 }

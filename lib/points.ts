@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { BUSINESS_BRANDING_COLUMNS, toPassBusinessInput, updatePass, type RewardTier } from "@/lib/wallet";
+import { BUSINESS_BRANDING_COLUMNS, toPassBusinessInput, type RewardTier } from "@/lib/wallet";
+import { hasPass, refsFromRow, updatePasses } from "@/lib/passes";
 
 export type PointSource = "manual" | "checkin" | "square" | "clover" | "stripe";
 
@@ -54,7 +55,7 @@ export async function awardPoints({
 }: AwardPointsParams): Promise<AwardPointsResult> {
   const { data: customer, error: customerError } = await supabase
     .from("customers")
-    .select("id, points_balance, last_notification, walletwallet_serial")
+    .select("id, points_balance, last_notification, walletwallet_serial, apple_pass_serial")
     .eq("id", customerId)
     .eq("business_id", businessId)
     .single();
@@ -127,8 +128,9 @@ export async function awardPoints({
 
   const branding = toPassBusinessInput(business, tiers);
 
-  if (customer.walletwallet_serial) {
-    await updatePass(customer.walletwallet_serial, branding, {
+  const passRefs = refsFromRow(customer);
+  if (hasPass(passRefs)) {
+    await updatePasses(passRefs, branding, {
       id: customerId,
       pointsBalance: newBalance,
       notification: customer.last_notification,
@@ -136,7 +138,7 @@ export async function awardPoints({
 
     if (newlyReachedTiers.length > 0) {
       const message = `🎉 Reward unlocked: ${newlyReachedTiers[0].label}!`;
-      await updatePass(customer.walletwallet_serial, branding, {
+      await updatePasses(passRefs, branding, {
         id: customerId,
         pointsBalance: newBalance,
         notification: message,
