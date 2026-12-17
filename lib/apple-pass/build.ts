@@ -7,6 +7,7 @@
 import { PKPass } from "passkit-generator";
 import type { AppleWalletConfig } from "@/lib/apple-pass/config";
 import { solidColorPng } from "@/lib/apple-pass/png";
+import { appleLayoutFields, type AppleCardLayout } from "@/lib/apple-pass/layout";
 
 type SpecField = { label?: string; value: string; changeMessage?: string };
 
@@ -27,6 +28,13 @@ export interface PassSpec {
   thumbnailURL?: string;
   stripURL?: string;
   sharingProhibited?: boolean;
+  /**
+   * Present on specs built for the in-house Apple card (lib/passes.ts). When
+   * set, the card uses Apple's store card layout from lib/apple-pass/layout.ts
+   * instead of mirroring the WalletWallet fields. Passes stored before this
+   * existed keep the old layout until their next update.
+   */
+  appleLayout?: AppleCardLayout;
 }
 
 export interface ApplePassIdentity {
@@ -122,13 +130,30 @@ export function specToPassJson(spec: PassSpec, identity: ApplePassIdentity, conf
         messageEncoding: "iso-8859-1",
       },
     ],
-    storeCard: {
-      headerFields: toAppleFields("headerFields", spec.headerFields),
-      primaryFields: toAppleFields("primaryFields", spec.primaryFields),
-      secondaryFields: toAppleFields("secondaryFields", spec.secondaryFields),
-      backFields: toAppleFields("backFields", spec.backFields),
-    },
+    storeCard: spec.appleLayout
+      ? appleLayoutFields(spec.appleLayout, {
+          value: spec.backFields?.[0]?.value ?? " ",
+          changeMessage: spec.backFields?.[0]?.changeMessage,
+        })
+      : {
+          headerFields: toAppleFields("headerFields", spec.headerFields),
+          primaryFields: toAppleFields("primaryFields", spec.primaryFields),
+          secondaryFields: toAppleFields("secondaryFields", spec.secondaryFields),
+          backFields: toAppleFields("backFields", spec.backFields),
+        },
   };
+  const location = spec.appleLayout?.location;
+  if (location) {
+    // Wallet may suggest the card on the lock screen near the shop. iOS
+    // decides when (and may show its own wording), so this is a hint.
+    passJson.locations = [
+      {
+        latitude: location.latitude,
+        longitude: location.longitude,
+        relevantText: `Show your ${spec.organizationName} card`,
+      },
+    ];
+  }
   if (spec.sharingProhibited) passJson.sharingProhibited = true;
   if (identity.voided) passJson.voided = true;
   return passJson;
@@ -182,6 +207,101 @@ async function toSlotImages(source: Buffer, slot: Slot): Promise<Record<string, 
   }
 }
 
+// Stamp circles drawn into the strip image, so a stamp card looks like a
+// punch card instead of a row of text dots. Drawn at 3x (1125 by 369 px) over
+// the shop's strip photo (darkened a little so the circles stand out) or over
+// the card color, then scaled down for 2x and 1x.
+const STRIP_3X = { width: 375 * 3, height: 123 * 3 };
+
+export function stampLayout(total: number) {
+  const rows = total > 10 ? 2 : 1;
+  const perRow = Math.ceil(total / rows);
+  const marginX = 60;
+  const marginY = 36;
+  const gapRatio = 0.35;
+  const byWidth = (STRIP_3X.width - 2 * marginX) / (perRow + gapRatio * (perRow - 1));
+  const byHeight = (STRIP_3X.height - 2 * marginY) / (rows + gapRatio * (rows - 1));
+  const diameter = Math.min(byWidth, byHeight, 150);
+  const gap = diameter * gapRatio;
+  const circles: { cx: number; cy: number; r: number; index: number }[] = [];
+  const blockHeight = rows * diameter + (rows - 1) * gap;
+  const top = (STRIP_3X.height - blockHeight) / 2;
+  for (let row = 0; row < rows; row++) {
+    const count = row === rows - 1 ? total - perRow * (rows - 1) : perRow;
+    const rowWidth = count * diameter + (count - 1) * gap;
+    const left = (STRIP_3X.width - rowWidth) / 2;
+    for (let i = 0; i < count; i++) {
+      circles.push({
+        cx: left + i * (diameter + gap) + diameter / 2,
+        cy: top + row * (diameter + gap) + diameter / 2,
+        r: diameter / 2,
+        index: row * perRow + i,
+      });
+    }
+  }
+  return circles;
+}
+
+function stampSvg(filled: number, total: number, foreground: string, background: string): string {
+  const circles = stampLayout(total)
+    .map(({ cx, cy, r, index }) => {
+      const stroke = Math.max(4, r * 0.12);
+      if (index < filled) {
+        // Filled stamp with a check mark cut out in the card color.
+        const s = r * 0.42;
+        const check = `M ${cx - s} ${cy} L ${cx - s * 0.25} ${cy + s * 0.7} L ${cx + s} ${cy - s * 0.6}`;
+        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${foreground}"/><path d="${check}" fill="none" stroke="${background}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }
+      return `<circle cx="${cx}" cy="${cy}" r="${r - stroke / 2}" fill="none" stroke="${foreground}" stroke-opacity="0.55" stroke-width="${stroke}"/>`;
+    })
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${STRIP_3X.width}" height="${STRIP_3X.height}">${circles}</svg>`;
+}
+
+async function stampStripImages(
+  stamps: { filled: number; total: number },
+  colors: ReturnType<typeof passColors>,
+  photo: Buffer | null,
+): Promise<Record<string, Buffer>> {
+  try {
+    const sharp = (await import("sharp")).default;
+    const [r, g, b] = colors.background;
+    let base = photo
+      ? await sharp(photo, { density: 300 })
+          .resize(STRIP_3X.width, STRIP_3X.height, { fit: "cover" })
+          .composite([
+            {
+              input: Buffer.from(
+                `<svg xmlns="http://www.w3.org/2000/svg" width="${STRIP_3X.width}" height="${STRIP_3X.height}"><rect width="100%" height="100%" fill="${colors.backgroundColor}" fill-opacity="0.45"/></svg>`,
+              ),
+            },
+          ])
+          .png()
+          .toBuffer()
+          .catch(() => null)
+      : null;
+    if (!base) {
+      base = await sharp({
+        create: { width: STRIP_3X.width, height: STRIP_3X.height, channels: 3, background: { r, g, b } },
+      })
+        .png()
+        .toBuffer();
+    }
+    const drawn = await sharp(base)
+      .composite([{ input: Buffer.from(stampSvg(stamps.filled, stamps.total, colors.foregroundColor, colors.backgroundColor)) }])
+      .png()
+      .toBuffer();
+    return {
+      "strip@3x.png": drawn,
+      "strip@2x.png": await sharp(drawn).resize(375 * 2, 123 * 2).png().toBuffer(),
+      "strip.png": await sharp(drawn).resize(375, 123).png().toBuffer(),
+    };
+  } catch (err) {
+    console.error("[apple-pass] could not draw the stamp strip", err);
+    return photo ? toSlotImages(photo, "strip") : {};
+  }
+}
+
 /** Builds and signs the .pkpass bytes for one pass. */
 export async function buildPkpass(
   spec: PassSpec,
@@ -204,7 +324,11 @@ export async function buildPkpass(
     "pass.json": Buffer.from(JSON.stringify(passJson)),
     ...(iconSource ? await toSlotImages(iconSource, "icon") : {}),
     ...(logoSource ? await toSlotImages(logoSource, "logo") : {}),
-    ...(strip ? await toSlotImages(strip, "strip") : {}),
+    ...(spec.appleLayout?.stamps
+      ? await stampStripImages(spec.appleLayout.stamps, colors, strip)
+      : strip
+        ? await toSlotImages(strip, "strip")
+        : {}),
   };
   // icon.png is required by Wallet: fall back to a plain square in the card
   // color. storeCard has no thumbnail slot, so thumbnailURL is not used.

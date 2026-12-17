@@ -12,6 +12,7 @@ import {
   type RewardTier,
   type PointsDisplayStyle,
 } from "@/lib/wallet";
+import { appleCardLayout } from "@/lib/apple-pass/layout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,11 +45,18 @@ interface Props {
     allowSharing: boolean;
     pointsPerAction: number;
     pointsDisplayStyle: PointsDisplayStyle;
+    cardWebsiteUrl: string;
+    cardPhone: string;
+    cardRewardTerms: string;
+    cardAddress: string;
+    hasLocation: boolean;
+    reviewUrl: string | null;
   };
   rewardTiers: RewardTier[];
   error?: string;
   saved?: boolean;
   previewUrl?: string;
+  addressNotFound?: boolean;
 }
 
 function useImageField(initialUrl: string | null) {
@@ -135,7 +143,7 @@ function ImageField({
   );
 }
 
-export default function SettingsForm({ initial, rewardTiers, error, saved, previewUrl }: Props) {
+export default function SettingsForm({ initial, rewardTiers, error, saved, previewUrl, addressNotFound }: Props) {
   const [name, setName] = useState(initial.name);
   const [programName, setProgramName] = useState(initial.programName);
   const [pointsDisplayStyle, setPointsDisplayStyle] = useState<PointsDisplayStyle>(initial.pointsDisplayStyle);
@@ -152,6 +160,11 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
   const icon = useImageField(initial.iconUrl);
   const thumbnail = useImageField(initial.thumbnailUrl);
   const strip = useImageField(initial.stripUrl);
+
+  const [cardWebsiteUrl, setCardWebsiteUrl] = useState(initial.cardWebsiteUrl);
+  const [cardPhone, setCardPhone] = useState(initial.cardPhone);
+  const [cardRewardTerms, setCardRewardTerms] = useState(initial.cardRewardTerms);
+  const [cardAddress, setCardAddress] = useState(initial.cardAddress);
 
   const [walletView, setWalletView] = useState<"apple" | "google">("apple");
   const [showBack, setShowBack] = useState(false);
@@ -187,12 +200,41 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
   const previewPointsValue = renderPointsValue(PREVIEW_BALANCE, rewardTiers, pointsDisplayStyle);
   const previewHeaderValue = renderPointsHeaderValue(PREVIEW_BALANCE, rewardTiers, pointsDisplayStyle);
   const previewNextReward = renderNextRewardMessage(PREVIEW_BALANCE, rewardTiers);
+  // The Apple card's real layout logic, run on the form's current values.
+  const appleLayout = appleCardLayout(
+    {
+      name: name || "Your Business",
+      programName,
+      rewardTiers,
+      pointsDisplayStyle,
+      cardDetails: {
+        websiteUrl: cardWebsiteUrl,
+        phone: cardPhone,
+        rewardTerms: cardRewardTerms,
+        address: cardAddress,
+        reviewUrl: initial.reviewUrl,
+      },
+    },
+    { id: "preview", pointsBalance: PREVIEW_BALANCE, notification: " " },
+  );
+  const appleUnit = appleLayout.style === "stamps" ? "stamp" : "point";
+  const appleToGo = appleLayout.nextReward
+    ? `${appleLayout.nextReward.pointsCost - appleLayout.balance} ${appleUnit}${appleLayout.nextReward.pointsCost - appleLayout.balance === 1 ? "" : "s"}`
+    : appleLayout.rewardReady
+      ? "Ask at the counter"
+      : "";
 
   return (
     <div className="settings-layout">
       <form action={updateSettings} className="flex flex-col gap-4 sm:gap-5" encType="multipart/form-data">
         {error && <Alert variant="destructive">{error}</Alert>}
         {saved && <Alert>Saved — updated cards are pushing out to customers now.</Alert>}
+        {addressNotFound && (
+          <Alert variant="destructive">
+            We couldn&apos;t find that address on the map, so the card won&apos;t pop up near your shop. Check the
+            street, city, and state, then save again.
+          </Alert>
+        )}
 
         <Card>
           <CardHeader>
@@ -281,7 +323,7 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
           <CardContent>
             <ImageField
               label="Logo (160×160)"
-              hint="Round logo, top-left of the card."
+              hint="Top left of the card. A PNG with a transparent background looks best."
               fieldName="logo"
               removeFieldName="removeLogo"
               field={logo}
@@ -295,14 +337,14 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
             />
             <ImageField
               label="Thumbnail (180×180, optional)"
-              hint="Shown top-right of the card."
+              hint="Shown top right of the card on Google Wallet. Apple's loyalty card style has no thumbnail."
               fieldName="thumbnail"
               removeFieldName="removeThumbnail"
               field={thumbnail}
             />
             <ImageField
-              label="Banner image (1080×360, optional)"
-              hint="Switches the card to a wide banner layout behind the title."
+              label="Banner image (1125×369, optional)"
+              hint="A wide photo across the middle of the card. Keep text out of it: on Apple Wallet your customer's points or stamps sit on top of it."
               fieldName="strip"
               removeFieldName="removeStrip"
               field={strip}
@@ -360,12 +402,88 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
                 <div className="flex items-center gap-1.5">
                   <RadioGroupItem value="stamps" id="pointsDisplay-stamps" />
                   <Label htmlFor="pointsDisplay-stamps" className="cursor-pointer font-normal">
-                    Stamps that fill in (e.g. &ldquo;●●●○○○○○○○&rdquo;), sized to the next reward
+                    Stamps that fill in, sized to the next reward (circles on Apple Wallet, up to 20)
                   </Label>
                 </div>
               </RadioGroup>
               <input type="hidden" name="pointsDisplayStyle" value={pointsDisplayStyle} />
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Shop details</CardTitle>
+            <CardDescription>
+              Shown on the back of the Apple Wallet card. All optional. With an address, iPhones can show the card on
+              the lock screen when a customer is near your shop.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="cardWebsiteUrl">Website</Label>
+                <Input
+                  id="cardWebsiteUrl"
+                  type="text"
+                  name="cardWebsiteUrl"
+                  inputMode="url"
+                  maxLength={200}
+                  value={cardWebsiteUrl}
+                  onChange={(e) => setCardWebsiteUrl(e.target.value)}
+                  placeholder="yourshop.com"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="cardPhone">Phone</Label>
+                <Input
+                  id="cardPhone"
+                  type="tel"
+                  name="cardPhone"
+                  maxLength={40}
+                  value={cardPhone}
+                  onChange={(e) => setCardPhone(e.target.value)}
+                  placeholder="(979) 555 0123"
+                />
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="cardAddress">Shop address</Label>
+              <Input
+                id="cardAddress"
+                type="text"
+                name="cardAddress"
+                maxLength={200}
+                value={cardAddress}
+                onChange={(e) => setCardAddress(e.target.value)}
+                placeholder="123 Main St, College Station, TX 77840"
+              />
+              <p className="text-[13px] text-muted-foreground">
+                {initial.hasLocation && cardAddress === initial.cardAddress
+                  ? "Found on the map. iPhone decides when to show the card near your shop."
+                  : "We look this up on the map when you save."}
+              </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="cardRewardTerms">Reward terms</Label>
+              <textarea
+                id="cardRewardTerms"
+                name="cardRewardTerms"
+                maxLength={500}
+                rows={3}
+                value={cardRewardTerms}
+                onChange={(e) => setCardRewardTerms(e.target.value)}
+                placeholder="One reward per visit. Points have no cash value."
+                className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm"
+              />
+            </div>
+            <p className="text-[13px] text-muted-foreground">
+              Rewards and how many points each one takes are set on the{" "}
+              <a href="/dashboard/rewards" className="underline">
+                Rewards page
+              </a>
+              . {initial.reviewUrl ? "Your review link from Signage is on the back of the card too." : ""}
+            </p>
           </CardContent>
         </Card>
 
@@ -435,29 +553,94 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
                   )}
                 </div>
                 <div className="card-preview-header-field">
-                  <span className="card-preview-label">POINTS</span>
-                  <span>{previewHeaderValue}</span>
+                  {walletView === "apple" && appleLayout.stamps ? (
+                    <>
+                      <span className="card-preview-label">STAMPS</span>
+                      <span>
+                        {appleLayout.stamps.filled}/{appleLayout.stamps.total}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="card-preview-label">POINTS</span>
+                      <span>{walletView === "apple" ? appleLayout.balance : previewHeaderValue}</span>
+                    </>
+                  )}
                 </div>
               </div>
 
-              <div className="card-preview-strip-zone">
-                {strip.preview && !strip.removed && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={strip.preview} alt="Banner" className="card-preview-strip" />
-                )}
-                <div className="card-preview-title">{programName || name || "Your Program"}</div>
-              </div>
+              {walletView === "apple" ? (
+                <>
+                  <div className="card-preview-strip-zone">
+                    {strip.preview && !strip.removed && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={strip.preview} alt="Banner" className="card-preview-strip" />
+                    )}
+                    {appleLayout.stamps ? (
+                      <div
+                        className="card-preview-stamps"
+                        style={{
+                          gridTemplateColumns: `repeat(${Math.ceil(appleLayout.stamps.total / (appleLayout.stamps.total > 10 ? 2 : 1))}, 22px)`,
+                        }}
+                      >
+                        {Array.from({ length: appleLayout.stamps.total }, (_, i) => (
+                          <span
+                            key={i}
+                            className={`card-preview-stamp${i < appleLayout.stamps!.filled ? " card-preview-stamp--filled" : ""}`}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="card-preview-balance">
+                        <span className="card-preview-label">POINTS</span>
+                        <span>{appleLayout.balance}</span>
+                      </div>
+                    )}
+                  </div>
 
-              <div className="card-preview-fields-row">
-                <div className="card-preview-field">
-                  <span className="card-preview-label">POINTS</span>
-                  <span>{pointsDisplayStyle === "stamps" ? previewStampDisplay(previewPointsValue) : previewPointsValue}</span>
+                  <div className="card-preview-fields-row">
+                    {appleLayout.nextReward || appleLayout.rewardReady ? (
+                      <>
+                        <div className="card-preview-field card-preview-field--text">
+                          <span className="card-preview-label">{appleLayout.nextReward ? "NEXT REWARD" : "REWARD"}</span>
+                          <span>{appleLayout.nextReward ? appleLayout.nextReward.label : "Ready to redeem"}</span>
+                        </div>
+                        <div className="card-preview-field card-preview-field--right card-preview-field--text">
+                          <span className="card-preview-label">TO GO</span>
+                          <span>{appleToGo}</span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="card-preview-field card-preview-field--text">
+                        <span className="card-preview-label">PROGRAM</span>
+                        <span>{appleLayout.programName}</span>
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                <div className="card-preview-strip-zone">
+                  {strip.preview && !strip.removed && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={strip.preview} alt="Banner" className="card-preview-strip" />
+                  )}
+                  <div className="card-preview-title">{programName || name || "Your Program"}</div>
                 </div>
-                <div className="card-preview-field card-preview-field--right card-preview-field--text">
-                  <span className="card-preview-label">NEXT REWARD</span>
-                  <span>{previewNextReward}</span>
+
+                <div className="card-preview-fields-row">
+                  <div className="card-preview-field">
+                    <span className="card-preview-label">POINTS</span>
+                    <span>{pointsDisplayStyle === "stamps" ? previewStampDisplay(previewPointsValue) : previewPointsValue}</span>
+                  </div>
+                  <div className="card-preview-field card-preview-field--right card-preview-field--text">
+                    <span className="card-preview-label">NEXT REWARD</span>
+                    <span>{previewNextReward}</span>
+                  </div>
                 </div>
-              </div>
+
+                </>
+              )}
 
               <div className="card-preview-qr-wrap">
                 {mockQr && (
@@ -474,7 +657,7 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
                 </div>
               )}
 
-              {thumbnail.preview && !thumbnail.removed && (
+              {walletView === "google" && thumbnail.preview && !thumbnail.removed && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={thumbnail.preview} alt="Thumbnail" className="card-preview-thumbnail" />
               )}
@@ -487,8 +670,56 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
               </div>
               <div className="card-preview-back-field">
                 <span className="card-preview-label">Next reward</span>
-                <span>{previewNextReward}</span>
+                <span>{walletView === "apple" ? (appleLayout.nextReward ? `${appleLayout.nextReward.pointsCost - appleLayout.balance} more ${appleUnit}${appleLayout.nextReward.pointsCost - appleLayout.balance === 1 ? "" : "s"} to ${appleLayout.nextReward.label}` : appleLayout.rewardReady ? "You have a reward ready to redeem" : "") : previewNextReward}</span>
               </div>
+              {walletView === "apple" && (
+                <>
+                  <div className="card-preview-back-field">
+                    <span className="card-preview-label">Program</span>
+                    <span>{appleLayout.programName}</span>
+                  </div>
+                  {appleLayout.rewards.length > 0 && (
+                    <div className="card-preview-back-field">
+                      <span className="card-preview-label">Rewards</span>
+                      <span style={{ whiteSpace: "pre-line" }}>
+                        {appleLayout.rewards
+                          .map((r) => `${r.label}: ${r.pointsCost} ${appleUnit}${r.pointsCost === 1 ? "" : "s"}`)
+                          .join("\n")}
+                      </span>
+                    </div>
+                  )}
+                  {appleLayout.rewardTerms && (
+                    <div className="card-preview-back-field">
+                      <span className="card-preview-label">Terms</span>
+                      <span>{appleLayout.rewardTerms}</span>
+                    </div>
+                  )}
+                  {appleLayout.address && (
+                    <div className="card-preview-back-field">
+                      <span className="card-preview-label">Address</span>
+                      <span>{appleLayout.address}</span>
+                    </div>
+                  )}
+                  {appleLayout.phone && (
+                    <div className="card-preview-back-field">
+                      <span className="card-preview-label">Phone</span>
+                      <span>{appleLayout.phone}</span>
+                    </div>
+                  )}
+                  {appleLayout.websiteUrl && (
+                    <div className="card-preview-back-field">
+                      <span className="card-preview-label">Website</span>
+                      <span>{appleLayout.websiteUrl}</span>
+                    </div>
+                  )}
+                  {appleLayout.reviewUrl && (
+                    <div className="card-preview-back-field">
+                      <span className="card-preview-label">Leave us a review</span>
+                      <span>{appleLayout.reviewUrl}</span>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           )}
         </div>

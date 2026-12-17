@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { BUSINESS_BRANDING_COLUMNS, toPassBusinessInput, type BusinessBrandingRow } from "@/lib/wallet";
+import { fetchActiveRewardTiers } from "@/lib/reward-tiers";
 import { hasPass, issuePass, passColumns, refsFromRow, revokePasses, updatePasses } from "@/lib/passes";
 import { sendWalletLinkEmail } from "@/lib/resend";
 
@@ -99,7 +100,8 @@ export async function restoreCustomer(customerId: string) {
 
   let pass;
   try {
-    pass = await issuePass(customer.business_id, toPassBusinessInput(customer.businesses), {
+    const rewardTiers = await fetchActiveRewardTiers(supabase, customer.business_id);
+    pass = await issuePass(customer.business_id, toPassBusinessInput(customer.businesses, rewardTiers), {
       id: customer.id,
       pointsBalance: customer.points_balance,
       notification: " ",
@@ -162,9 +164,10 @@ export async function updateCustomer(customerId: string, formData: FormData) {
     });
 
     if (hasPass(refsFromRow(customer))) {
+      const rewardTiers = await fetchActiveRewardTiers(supabase, customer.business_id);
       await updatePasses(
         refsFromRow(customer),
-        toPassBusinessInput(business),
+        toPassBusinessInput(business, rewardTiers),
         { id: customerId, pointsBalance, notification: customer.last_notification },
       ).catch((err) => console.error(`Failed to push manual balance edit for customer ${customerId}`, err));
     }

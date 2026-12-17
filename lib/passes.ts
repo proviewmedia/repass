@@ -19,6 +19,17 @@ import { buildPassBody, createPass, revokePass, updatePass, type PassBusinessInp
 import { hostedPassUrl, usesInHouseApplePasses } from "@/lib/apple-pass/config";
 import { createApplePass, findPreviewApplePass, updateApplePass, voidApplePass } from "@/lib/apple-pass/store";
 import type { PassSpec } from "@/lib/apple-pass/build";
+import { appleCardLayout } from "@/lib/apple-pass/layout";
+
+// The Apple card's spec: the shared WalletWallet body (so the notification
+// banner anchor and branding stay identical) plus the facts Apple's store
+// card layout needs.
+function appleSpec(business: PassBusinessInput, customer: PassCustomerInput): PassSpec {
+  return {
+    ...(buildPassBody(business, customer) as unknown as PassSpec),
+    appleLayout: appleCardLayout(business, customer),
+  };
+}
 
 export interface PassRefs {
   walletwalletSerial: string | null;
@@ -66,7 +77,7 @@ export async function issuePass(
   }
 
   const appleSerial = await createApplePass({
-    spec: buildPassBody(business, customer) as unknown as PassSpec,
+    spec: appleSpec(business, customer),
     businessId,
     customerId: customer.id,
   });
@@ -90,7 +101,7 @@ export async function updatePasses(
   const jobs: Promise<unknown>[] = [];
   if (refs.walletwalletSerial) jobs.push(updatePass(refs.walletwalletSerial, business, customer));
   if (refs.appleSerial) {
-    jobs.push(updateApplePass(refs.appleSerial, buildPassBody(business, customer) as unknown as PassSpec));
+    jobs.push(updateApplePass(refs.appleSerial, appleSpec(business, customer)));
   }
   const failed = (await Promise.allSettled(jobs)).find((r) => r.status === "rejected") as
     | PromiseRejectedResult
@@ -120,7 +131,7 @@ export async function upsertPreviewPass(
   customer: PassCustomerInput,
 ): Promise<{ previewUrl: string; newWalletwalletPreviewSerial: string | null }> {
   if (usesInHouseApplePasses(businessId)) {
-    const spec = buildPassBody(business, customer) as unknown as PassSpec;
+    const spec = appleSpec(business, customer);
     const existing = await findPreviewApplePass(businessId);
     const serial = existing
       ? (await updateApplePass(existing.serial_number, spec), existing.serial_number)

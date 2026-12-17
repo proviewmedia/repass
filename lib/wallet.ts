@@ -39,6 +39,22 @@ export interface PassBusinessInput {
   rewardTiers?: RewardTier[];
   /** "number" (plain points balance) or "stamps" (a filled/empty dot row sized to the next reward). */
   pointsDisplayStyle?: PointsDisplayStyle | null;
+  /**
+   * Shop details for the back of the in-house Apple card, and one store
+   * location for lock screen suggestions. buildPassBody ignores these, so the
+   * WalletWallet card is unchanged.
+   */
+  cardDetails?: CardDetails | null;
+}
+
+export interface CardDetails {
+  websiteUrl?: string | null;
+  phone?: string | null;
+  rewardTerms?: string | null;
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  reviewUrl?: string | null;
 }
 
 export function isCustomHexColor(value: string | null | undefined): value is string {
@@ -111,7 +127,7 @@ export function renderPointsHeaderValue(
 // built — pair with toPassBusinessInput() so a new branding field only has to be
 // threaded through in one place instead of every call site.
 export const BUSINESS_BRANDING_COLUMNS =
-  "name, program_name, color_preset, logo_url, wide_logo_url, icon_url, thumbnail_url, strip_url, sharing_prohibited, points_display_style";
+  "name, program_name, color_preset, logo_url, wide_logo_url, icon_url, thumbnail_url, strip_url, sharing_prohibited, points_display_style, card_website_url, card_phone, card_reward_terms, card_address, card_latitude, card_longitude, review_url";
 
 export interface BusinessBrandingRow {
   name: string;
@@ -124,6 +140,25 @@ export interface BusinessBrandingRow {
   strip_url?: string | null;
   sharing_prohibited?: boolean | null;
   points_display_style?: string | null;
+  card_website_url?: string | null;
+  card_phone?: string | null;
+  card_reward_terms?: string | null;
+  card_address?: string | null;
+  card_latitude?: number | null;
+  card_longitude?: number | null;
+  review_url?: string | null;
+}
+
+export function cardDetailsFromRow(row: BusinessBrandingRow): CardDetails {
+  return {
+    websiteUrl: row.card_website_url,
+    phone: row.card_phone,
+    rewardTerms: row.card_reward_terms,
+    address: row.card_address,
+    latitude: row.card_latitude,
+    longitude: row.card_longitude,
+    reviewUrl: row.review_url,
+  };
 }
 
 export function toPassBusinessInput(row: BusinessBrandingRow, rewardTiers: RewardTier[] = []): PassBusinessInput {
@@ -139,6 +174,7 @@ export function toPassBusinessInput(row: BusinessBrandingRow, rewardTiers: Rewar
     sharingProhibited: row.sharing_prohibited,
     rewardTiers,
     pointsDisplayStyle: row.points_display_style === "stamps" ? "stamps" : "number",
+    cardDetails: cardDetailsFromRow(row),
   };
 }
 

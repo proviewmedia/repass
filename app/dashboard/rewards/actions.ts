@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { refreshShopCards } from "@/lib/card-refresh";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createDiscount, type PosConnectionRow } from "@/lib/square";
@@ -92,6 +93,9 @@ export async function createRewardTier(formData: FormData) {
     redirect(`/dashboard/rewards?error=${encodeURIComponent(error.message)}`);
   }
 
+  // Apple cards list the rewards and the next one, so refresh them now.
+  // WalletWallet cards keep updating on the next points change, as before.
+  await refreshShopCards(supabase, business.id, { appleOnly: true });
   revalidatePath("/dashboard/rewards");
   redirect("/dashboard/rewards?saved=1");
 }
@@ -116,6 +120,9 @@ export async function updateRewardTier(tierId: string, formData: FormData) {
     redirect(`/dashboard/rewards?error=${encodeURIComponent(error.message)}`);
   }
 
+  // Apple cards list the rewards and the next one, so refresh them now.
+  // WalletWallet cards keep updating on the next points change, as before.
+  await refreshShopCards(supabase, business.id, { appleOnly: true });
   revalidatePath("/dashboard/rewards");
   redirect("/dashboard/rewards?saved=1");
 }
@@ -129,6 +136,9 @@ export async function archiveRewardTier(tierId: string) {
     .eq("id", tierId)
     .eq("business_id", business.id);
 
+  // Apple cards list the rewards and the next one, so refresh them now.
+  // WalletWallet cards keep updating on the next points change, as before.
+  await refreshShopCards(supabase, business.id, { appleOnly: true });
   revalidatePath("/dashboard/rewards");
   redirect("/dashboard/rewards?saved=1");
 }

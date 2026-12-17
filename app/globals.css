@@ -475,6 +475,13 @@ footer { padding: 56px 0 40px; border-top: 1px solid var(--border); }
 .card-preview-field span:last-child { font-size: 20px; font-weight: 700; }
 .card-preview-field--right .card-preview-label:last-child { font-size: 11px; font-weight: 650; letter-spacing: 0.06em; }
 .card-preview-field--text span:last-child { font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+/* Apple store card layout: the balance large over the strip, or stamp circles
+   drawn into it (the real card draws them server side, lib/apple-pass/build.ts). */
+.card-preview-balance { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; padding-top: 14px; }
+.card-preview-balance span:last-child { font-size: 40px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+.card-preview-stamps { position: relative; z-index: 1; display: grid; gap: 6px; justify-content: center; align-content: center; min-height: 92px; padding: 8px 0; }
+.card-preview-stamp { width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; opacity: 0.55; }
+.card-preview-stamp--filled { background: currentColor; opacity: 1; }
 .card-preview-circles-row { position: relative; z-index: 1; display: flex; justify-content: flex-end; margin-top: -6px; }
 .card-preview-label { font-size: 11px; font-weight: 650; letter-spacing: 0.06em; opacity: 0.85; }
 .card-preview-circles { font-size: 12px; letter-spacing: 1px; white-space: nowrap; }
