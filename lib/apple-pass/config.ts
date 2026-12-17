@@ -18,14 +18,23 @@ export interface AppleWalletConfig {
 
 // Vercel env vars handle multi-line PEM text awkwardly, so each certificate
 // or key may be given either as raw PEM (with real or "\n" escaped newlines)
-// or as the base64 of the whole PEM file.
+// or as the base64 of the whole PEM file. `openssl pkcs12` output starts with
+// "Bag Attributes" lines before the PEM block, so the block is picked out of
+// the text rather than expected at the very start.
+const PEM_BLOCK = /-----BEGIN ([A-Z0-9 ]+)-----[\s\S]+?-----END \1-----/;
+
+function extractPem(text: string): string | null {
+  const match = text.replace(/\\n/g, "\n").replace(/\r\n/g, "\n").match(PEM_BLOCK);
+  return match ? match[0] : null;
+}
+
 function readPem(name: string): string | null {
   const raw = process.env[name];
   if (!raw || !raw.trim()) return null;
   const value = raw.trim();
-  if (value.startsWith("-----BEGIN")) return value.replace(/\\n/g, "\n");
-  const decoded = Buffer.from(value, "base64").toString("utf8").trim();
-  return decoded.startsWith("-----BEGIN") ? decoded : null;
+  if (value.includes("-----BEGIN")) return extractPem(value);
+  const decoded = Buffer.from(value.replace(/\s+/g, ""), "base64").toString("utf8");
+  return extractPem(decoded);
 }
 
 function appBaseUrl(): string {
@@ -48,6 +57,16 @@ export function getAppleWalletConfig(): AppleWalletConfig | null {
   const base = appBaseUrl();
 
   if (!passTypeIdentifier || !teamIdentifier || !wwdr || !signerCert || !signerKey || !base) {
+    const missing = [
+      !passTypeIdentifier && "APPLE_PASS_TYPE_IDENTIFIER",
+      !teamIdentifier && "APPLE_TEAM_IDENTIFIER",
+      !wwdr && "APPLE_WWDR_CERT",
+      !signerCert && "APPLE_PASS_CERT",
+      !signerKey && "APPLE_PASS_KEY",
+      !base && "NEXT_PUBLIC_APP_URL",
+    ].filter(Boolean);
+    // Names only, never values. Shows up in the Vercel function logs.
+    console.warn(`[apple-wallet] not configured, missing or unreadable: ${missing.join(", ")}`);
     return null;
   }
 
@@ -85,7 +104,10 @@ export function requireAppleWalletConfig(): AppleWalletConfig {
  */
 export function usesInHouseApplePasses(businessId: string): boolean {
   if ((process.env.WALLET_PASS_PROVIDER || "walletwallet").trim().toLowerCase() !== "apple") return false;
-  if (!getAppleWalletConfig()) return false;
+  if (!getAppleWalletConfig()) {
+    console.warn("[apple-wallet] WALLET_PASS_PROVIDER is apple but the Apple config is incomplete; issuing a WalletWallet card instead");
+    return false;
+  }
 
   const pilot = (process.env.APPLE_PASS_PILOT_BUSINESS_IDS || "")
     .split(",")
