@@ -175,7 +175,7 @@ export function appleLayoutFields(layout: AppleCardLayout, notification: { value
   return { headerFields, primaryFields, secondaryFields, backFields };
 }
 
-function nextRewardLine(layout: AppleCardLayout): string {
+export function nextRewardLine(layout: AppleCardLayout): string {
   const unit = layout.style === "stamps" ? "stamp" : "point";
   if (layout.nextReward) {
     const remaining = layout.nextReward.pointsCost - layout.balance;

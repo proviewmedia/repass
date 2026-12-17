@@ -42,6 +42,7 @@ export async function provisionCustomerPass({
     .is("removed_at", null)
     .is("walletwallet_serial", null)
     .is("apple_pass_serial", null)
+    .is("google_wallet_object_id", null)
     .maybeSingle();
 
   // A previously removed customer is reclaimed too, not just a dormant one.

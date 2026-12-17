@@ -15,9 +15,9 @@ function withAlpha(rgb: string, alpha: number): string {
 export async function letterLogoPng(
   name: string | null | undefined,
   color: { color?: string; colorPreset?: string },
+  size: number = LETTER_LOGO_SIZE,
 ): Promise<Buffer> {
   const colors = passColors(color);
-  const size = LETTER_LOGO_SIZE;
   const response = new ImageResponse(
     {
       type: "div",

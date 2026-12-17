@@ -5,14 +5,14 @@ import { fetchActiveRewardTiers } from "@/lib/reward-tiers";
 
 /**
  * Rebuilds every active customer's card for one shop from what is saved now
- * (branding, rewards, shop details). `appleOnly` leaves WalletWallet passes
- * alone, for changes that only the Apple layout shows. Failures are logged per
- * customer so one bad card doesn't stop the rest.
+ * (branding, rewards, shop details). `inHouseOnly` leaves WalletWallet passes
+ * alone, for changes that only Repass's own Apple and Google cards show.
+ * Failures are logged per customer so one bad card doesn't stop the rest.
  */
 export async function refreshShopCards(
   supabase: SupabaseClient,
   businessId: string,
-  options: { appleOnly?: boolean } = {},
+  options: { inHouseOnly?: boolean } = {},
 ): Promise<void> {
   const { data: business } = await supabase
     .from("businesses")
@@ -23,12 +23,12 @@ export async function refreshShopCards(
 
   let query = supabase
     .from("customers")
-    .select("id, points_balance, last_notification, walletwallet_serial, apple_pass_serial")
+    .select("id, business_id, points_balance, last_notification, walletwallet_serial, apple_pass_serial, google_wallet_object_id")
     .eq("business_id", businessId)
     .is("removed_at", null);
-  query = options.appleOnly
-    ? query.not("apple_pass_serial", "is", null)
-    : query.or("walletwallet_serial.not.is.null,apple_pass_serial.not.is.null");
+  query = options.inHouseOnly
+    ? query.or("apple_pass_serial.not.is.null,google_wallet_object_id.not.is.null")
+    : query.or("walletwallet_serial.not.is.null,apple_pass_serial.not.is.null,google_wallet_object_id.not.is.null");
   const { data: customers } = await query;
 
   const branding = toPassBusinessInput(
@@ -38,7 +38,7 @@ export async function refreshShopCards(
 
   for (const customer of customers || []) {
     const refs = refsFromRow(customer);
-    if (options.appleOnly) refs.walletwalletSerial = null;
+    if (options.inHouseOnly) refs.walletwalletSerial = null;
     await updatePasses(refs, branding, {
       id: customer.id,
       pointsBalance: customer.points_balance,

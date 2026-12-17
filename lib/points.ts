@@ -55,7 +55,7 @@ export async function awardPoints({
 }: AwardPointsParams): Promise<AwardPointsResult> {
   const { data: customer, error: customerError } = await supabase
     .from("customers")
-    .select("id, points_balance, last_notification, walletwallet_serial, apple_pass_serial")
+    .select("id, business_id, points_balance, last_notification, walletwallet_serial, apple_pass_serial, google_wallet_object_id")
     .eq("id", customerId)
     .eq("business_id", businessId)
     .single();
