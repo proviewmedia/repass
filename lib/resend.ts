@@ -1,4 +1,6 @@
 import { Resend } from "resend";
+import { buildCustomerCardEmail, loadCustomerCardEmail } from "@/lib/emails/customer-card";
+import { buildBusinessWelcomeEmail } from "@/lib/emails/business-welcome";
 
 let cached: Resend | null = null;
 
@@ -24,7 +26,7 @@ const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || "Repass Connect <onboarding@
 // Callers then report success to the user and no email exists. Converting
 // the error into a throw is what makes those failures visible to the
 // try/catch and logging the callers already have.
-async function send(payload: { to: string; subject: string; html: string }) {
+async function send(payload: { to: string; subject: string; html: string; text?: string }) {
   const { error } = await getResend().emails.send({ from: FROM_EMAIL, ...payload });
   if (error) {
     throw new Error(`Resend rejected the email: ${error.name}: ${error.message}`);
@@ -32,17 +34,17 @@ async function send(payload: { to: string; subject: string; html: string }) {
 }
 
 export async function sendBusinessWelcomeEmail(to: string, businessName: string, dashboardUrl: string) {
-  await send({
-    to,
-    subject: "Welcome to Repass Connect",
-    html: `<p>Your Repass Connect subscription for <strong>${businessName}</strong> is active.</p><p>Head to your dashboard to share your join link and start signing up customers:</p><p><a href="${dashboardUrl}">${dashboardUrl}</a></p>`,
-  });
+  await send({ to, ...buildBusinessWelcomeEmail({ businessName, dashboardUrl }) });
 }
 
-export async function sendWalletLinkEmail(to: string, businessName: string, shareUrl: string) {
-  await send({
-    to,
-    subject: `Your ${businessName} loyalty card`,
-    html: `<p>Here's your loyalty card for ${businessName}. Open this link on your phone to add it to Apple or Google Wallet:</p><p><a href="${shareUrl}">${shareUrl}</a></p>`,
-  });
+/**
+ * The customer's card email: the shop's logo, a picture of their card, the
+ * add to wallet button, how it works and the rewards (lib/emails/customer-card.ts).
+ */
+export async function sendWalletLinkEmail(
+  to: string,
+  card: { businessId: string; shareUrl: string; firstName?: string | null; balance?: number },
+) {
+  const email = buildCustomerCardEmail(await loadCustomerCardEmail(card));
+  await send({ to, ...email });
 }
