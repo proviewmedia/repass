@@ -44,7 +44,7 @@ export async function joinProgram(slug: string, formData: FormData) {
 
   const { customerId, shareUrl } = provisioned!;
 
-  await sendWalletLinkEmail(email, business!.name, shareUrl).catch((err) =>
+  await sendWalletLinkEmail(email, { businessId: business!.id, shareUrl, firstName }).catch((err) =>
     console.error("Failed to send wallet link email", err),
   );
 

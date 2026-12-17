@@ -73,7 +73,12 @@ export async function resendWalletLink(customerId: string) {
   }
 
   try {
-    await sendWalletLinkEmail(customer.email!, customer.businesses.name, customer.share_url!);
+    await sendWalletLinkEmail(customer.email!, {
+      businessId: customer.business_id,
+      shareUrl: customer.share_url!,
+      firstName: customer.first_name,
+      balance: customer.points_balance,
+    });
   } catch (err) {
     console.error(`[wallet-link] resend failed for customer ${customerId}`, err);
     // Surfaces Resend's own reason rather than a generic failure: an

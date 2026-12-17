@@ -56,7 +56,7 @@ export async function addCustomer(formData: FormData) {
     redirect(`/dashboard/customers?error=${encodeURIComponent("Couldn't create their card right now — please try again.")}`);
   }
 
-  await sendWalletLinkEmail(email, business!.name, provisioned!.shareUrl).catch((err) =>
+  await sendWalletLinkEmail(email, { businessId: business!.id, shareUrl: provisioned!.shareUrl, firstName }).catch((err) =>
     console.error("Failed to send wallet link email", err),
   );
 

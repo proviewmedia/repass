@@ -137,7 +137,7 @@ export async function emailMyCard(slug: string, formData: FormData) {
 
   const { data: matches } = await supabase
     .from("customers")
-    .select("email, share_url")
+    .select("email, share_url, first_name, points_balance")
     .eq("business_id", business!.id)
     .eq("phone_normalized", normalized)
     .is("removed_at", null)
@@ -147,7 +147,12 @@ export async function emailMyCard(slug: string, formData: FormData) {
 
   if (customer?.email && customer.share_url) {
     try {
-      await sendWalletLinkEmail(customer.email, business!.name, customer.share_url);
+      await sendWalletLinkEmail(customer.email, {
+        businessId: business!.id,
+        shareUrl: customer.share_url,
+        firstName: customer.first_name,
+        balance: customer.points_balance,
+      });
     } catch (err) {
       console.error(`Failed to email wallet link for business ${business!.id}`, err);
     }
