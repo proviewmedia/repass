@@ -2,14 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import {
-  BUSINESS_BRANDING_COLUMNS,
-  createPass,
-  revokePass,
-  toPassBusinessInput,
-  updatePass,
-  type BusinessBrandingRow,
-} from "@/lib/wallet";
+import { BUSINESS_BRANDING_COLUMNS, toPassBusinessInput, type BusinessBrandingRow } from "@/lib/wallet";
+import { hasPass, issuePass, passColumns, refsFromRow, revokePasses, updatePasses } from "@/lib/passes";
 import { sendWalletLinkEmail } from "@/lib/resend";
 
 // `includeRemoved` exists for restoreCustomer, which by definition acts on a
@@ -27,7 +21,7 @@ async function requireOwnedCustomer(customerId: string, options: { includeRemove
   let query = supabase
     .from("customers")
     .select(
-      `id, first_name, last_name, email, business_id, points_balance, last_notification, walletwallet_serial, share_url, removed_at, businesses!inner(owner_user_id, ${BUSINESS_BRANDING_COLUMNS})`,
+      `id, first_name, last_name, email, business_id, points_balance, last_notification, walletwallet_serial, apple_pass_serial, share_url, removed_at, businesses!inner(owner_user_id, ${BUSINESS_BRANDING_COLUMNS})`,
     )
     .eq("id", customerId);
 
@@ -46,6 +40,7 @@ async function requireOwnedCustomer(customerId: string, options: { includeRemove
     points_balance: number;
     last_notification: string;
     walletwallet_serial: string | null;
+    apple_pass_serial: string | null;
     share_url: string | null;
     removed_at: string | null;
     businesses: BusinessBrandingRow & { owner_user_id: string };
@@ -90,8 +85,9 @@ export async function resendWalletLink(customerId: string) {
 }
 
 // Brings back a customer who was removed. A new pass has to be issued because
-// removeCustomer revokes the old one at WalletWallet with a hard DELETE, which
-// leaves the stored share_url pointing at nothing. The points balance is
+// removeCustomer revokes the old one (a hard DELETE at WalletWallet, or a
+// voided in house Apple pass), which leaves the stored share_url pointing at
+// nothing. The points balance is
 // carried over untouched: the row was never deleted, only marked.
 export async function restoreCustomer(customerId: string) {
   const { supabase, customer } = await requireOwnedCustomer(customerId, { includeRemoved: true });
@@ -103,7 +99,7 @@ export async function restoreCustomer(customerId: string) {
 
   let pass;
   try {
-    pass = await createPass(toPassBusinessInput(customer.businesses), {
+    pass = await issuePass(customer.business_id, toPassBusinessInput(customer.businesses), {
       id: customer.id,
       pointsBalance: customer.points_balance,
       notification: " ",
@@ -119,9 +115,7 @@ export async function restoreCustomer(customerId: string) {
     .from("customers")
     .update({
       removed_at: null,
-      walletwallet_serial: pass!.serialNumber,
-      share_url: pass!.shareUrl,
-      google_save_url: pass!.googleSaveUrl,
+      ...passColumns(pass!),
       last_notification: " ",
     })
     .eq("id", customerId);
@@ -167,9 +161,9 @@ export async function updateCustomer(customerId: string, formData: FormData) {
       resulting_balance: pointsBalance,
     });
 
-    if (customer.walletwallet_serial) {
-      await updatePass(
-        customer.walletwallet_serial,
+    if (hasPass(refsFromRow(customer))) {
+      await updatePasses(
+        refsFromRow(customer),
         toPassBusinessInput(business),
         { id: customerId, pointsBalance, notification: customer.last_notification },
       ).catch((err) => console.error(`Failed to push manual balance edit for customer ${customerId}`, err));
@@ -190,8 +184,8 @@ export async function removeCustomer(customerId: string, formData: FormData) {
     );
   }
 
-  if (customer.walletwallet_serial) {
-    await revokePass(customer.walletwallet_serial).catch((err) =>
+  if (hasPass(refsFromRow(customer))) {
+    await revokePasses(refsFromRow(customer)).catch((err) =>
       console.error(`Failed to revoke pass for customer ${customerId}`, err),
     );
   }
