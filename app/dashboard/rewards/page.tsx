@@ -62,6 +62,7 @@ export default async function RewardsPage({
 
         <RewardsForm
           tiers={tiers || []}
+          stamps={business!.points_display_style === "stamps"}
           squareConnected={!!connection && !squareError}
           squareDiscounts={squareDiscounts}
         />

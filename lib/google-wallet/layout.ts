@@ -6,7 +6,8 @@
 import { createHash } from "crypto";
 import { isCustomHexColor, type PassBusinessInput, type PassCustomerInput } from "@/lib/wallet";
 import { passColors } from "@/lib/apple-pass/look";
-import { appleCardLayout, nextRewardLine, type AppleCardLayout } from "@/lib/apple-pass/layout";
+import { appleCardLayout } from "@/lib/apple-pass/layout";
+import { googleCardFields, googleCardTitle } from "@/lib/google-wallet/fields";
 import type { GoogleWalletConfig } from "@/lib/google-wallet/config";
 
 // Google ids are "<issuer id>.<suffix>", where the suffix may use letters,
@@ -57,6 +58,17 @@ function telUri(phone: string): string | null {
   return digits.length >= 7 ? `tel:${digits}` : null;
 }
 
+/**
+ * The rows under the title, laid out like the Apple card: the balance (or
+ * stamp count) beside what's left, then the next reward on its own row so a
+ * long reward name has room. Google hides an empty item or row.
+ */
+const textModule = (id: string) => ({ firstValue: { fields: [{ fieldPath: `object.textModulesData['${id}']` }] } });
+const CARD_ROWS = [
+  { twoItems: { startItem: textModule("balance"), endItem: textModule("to_go") } },
+  { oneItem: { item: textModule("next_reward") } },
+];
+
 /** The shop's loyalty class: branding, rewards list and shop details. */
 export function buildLoyaltyClass(config: GoogleWalletConfig, businessId: string, business: PassBusinessInput) {
   const layout = appleCardLayout(business, { id: "class", pointsBalance: 0, notification: " " });
@@ -84,7 +96,7 @@ export function buildLoyaltyClass(config: GoogleWalletConfig, businessId: string
   return {
     id: classIdFor(config, businessId),
     issuerName: layout.businessName.slice(0, 60),
-    programName: layout.programName.slice(0, 60),
+    programName: googleCardTitle(layout).slice(0, 60),
     programLogo: image(
       imageUrl(config, businessId, "logo", [logoSource, color, layout.businessName]),
       `${layout.businessName} logo`,
@@ -96,6 +108,7 @@ export function buildLoyaltyClass(config: GoogleWalletConfig, businessId: string
       ? { heroImage: image(imageUrl(config, businessId, "hero", [business.stripUrl]), layout.programName) }
       : {}),
     hexBackgroundColor: color,
+    classTemplateInfo: { cardTemplateOverride: { cardRowTemplateInfos: CARD_ROWS } },
     countryCode: "US",
     reviewStatus: "UNDER_REVIEW",
     multipleDevicesAndHoldersAllowedStatus: business.sharingProhibited ? "ONE_USER_ALL_DEVICES" : "MULTIPLE_HOLDERS",
@@ -104,13 +117,6 @@ export function buildLoyaltyClass(config: GoogleWalletConfig, businessId: string
     ...(links.length ? { linksModuleData: { uris: links } } : {}),
     ...(layout.location ? { merchantLocations: [layout.location] } : {}),
   };
-}
-
-function balanceFor(layout: AppleCardLayout) {
-  if (layout.stamps) {
-    return { label: "Stamps", balance: { string: `${layout.stamps.filled}/${layout.stamps.total}` } };
-  }
-  return { label: "Points", balance: { int: layout.balance } };
 }
 
 /**
@@ -128,16 +134,24 @@ export function buildLoyaltyObject(
   const layout = appleCardLayout(business, customer);
   const color = cardHexColor(business);
   const notification = (customer.notification || "").trim();
+  const fields = googleCardFields(layout);
 
   return {
     id: options.objectId || objectIdFor(config, customer.id),
     classId: classIdFor(config, businessId),
     state: "ACTIVE",
-    loyaltyPoints: balanceFor(layout),
-    barcode: { type: "QR_CODE", value: customer.id },
-    textModulesData: nextRewardLine(layout).trim()
-      ? [{ id: "next_reward", header: "Next reward", body: nextRewardLine(layout) }]
-      : [],
+    loyaltyPoints: layout.stamps
+      ? { label: fields.points.label, balance: { string: fields.points.value } }
+      : { label: fields.points.label, balance: { int: layout.balance } },
+    // alternateText replaces the long customer id Google would print under the code.
+    barcode: { type: "QR_CODE", value: customer.id, alternateText: "Scan at the counter" },
+    // The card rows above read these by id. Always all three, so a patch
+    // replaces them when the customer reaches a reward.
+    textModulesData: [
+      { id: "balance", header: fields.points.label, body: fields.points.value },
+      { id: "to_go", header: fields.secondary.label, body: fields.secondary.value },
+      { id: "next_reward", header: fields.reward.header, body: fields.reward.body },
+    ],
     // Stamp circles are drawn into a per-card hero image, like the Apple strip.
     ...(layout.stamps
       ? {

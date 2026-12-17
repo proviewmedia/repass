@@ -6,8 +6,20 @@
 
 import { cheapestUnreachedTier, type PassBusinessInput, type PassCustomerInput } from "@/lib/wallet";
 
-/** Above this many stamps the circles get too small, so the card shows a number. */
-export const MAX_STRIP_STAMPS = 20;
+/**
+ * Characters that fit across the row under the strip (17pt type on a 375pt
+ * card). The next reward and what's left share the row only while both fit;
+ * past this the reward name gets the row to itself instead of being cut off.
+ */
+export const SECONDARY_ROW_CHARS = 24;
+
+/**
+ * The most stamps a stamp card can ask for. The Rewards and Card design forms
+ * hold stamp rewards to this; above it the circles get too small, so a card
+ * that somehow has a bigger reward shows a number instead.
+ */
+export const MAX_STAMPS = 20;
+export const MAX_STRIP_STAMPS = MAX_STAMPS;
 
 export interface AppleCardLayout {
   businessName: string;
@@ -94,6 +106,8 @@ export function appleCardLayout(business: PassBusinessInput, customer: PassCusto
 export type AppleField = { key: string; label?: string; value: string | number; changeMessage?: string; textAlignment?: string };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/** "5 MORE STAMPS" */
+const remainingLabel = (n: number, unit: string) => `${n} MORE ${unit.toUpperCase()}${n === 1 ? "" : "S"}`;
 
 /**
  * Field zones for the Apple layout. Keys are stable: a changeMessage only
@@ -132,24 +146,25 @@ export function appleLayoutFields(layout: AppleCardLayout, notification: { value
   }
 
   if (layout.nextReward) {
-    secondaryFields.push({ key: "reward", label: "NEXT REWARD", value: layout.nextReward.label });
-    // Number cards already show what's left in the header.
-    if (layout.stamps) {
+    const fitsBesideToGo = layout.nextReward.label.length + toGo!.length <= SECONDARY_ROW_CHARS;
+    if (layout.stamps && fitsBesideToGo) {
+      // Short reward names sit beside what's left.
+      secondaryFields.push({ key: "reward", label: "NEXT REWARD", value: layout.nextReward.label });
       secondaryFields.push({
         key: "to_go",
         label: "TO GO",
         value: toGo!,
         textAlignment: "PKTextAlignmentRight",
       });
+    } else if (layout.stamps) {
+      // A long reward name gets the whole row, with what's left in its label.
+      secondaryFields.push({ key: "reward", label: `${remainingLabel(layout.nextReward.pointsCost - layout.balance, unit)} FOR`, value: layout.nextReward.label });
+    } else {
+      // Number cards already show what's left in the header.
+      secondaryFields.push({ key: "reward", label: "NEXT REWARD", value: layout.nextReward.label });
     }
   } else if (layout.rewardReady) {
-    secondaryFields.push({ key: "reward", label: "REWARD", value: "Ready to redeem" });
-    secondaryFields.push({
-      key: "to_go",
-      label: "HOW",
-      value: "Ask at the counter",
-      textAlignment: "PKTextAlignmentRight",
-    });
+    secondaryFields.push({ key: "reward", label: "REWARD READY", value: "Ask at the counter" });
   } else {
     secondaryFields.push({ key: "reward", label: "PROGRAM", value: layout.programName });
   }
@@ -179,7 +194,8 @@ export function nextRewardLine(layout: AppleCardLayout): string {
   const unit = layout.style === "stamps" ? "stamp" : "point";
   if (layout.nextReward) {
     const remaining = layout.nextReward.pointsCost - layout.balance;
-    return `${remaining} more ${unit}${remaining === 1 ? "" : "s"} to ${layout.nextReward.label}`;
+    // The reward name leads so it keeps the shop's own capitals.
+    return `${layout.nextReward.label} in ${remaining} more ${unit}${remaining === 1 ? "" : "s"}`;
   }
   if (layout.rewardReady) return "You have a reward ready to redeem";
   return " ";

@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CardHeader, CardTitle } from "@/components/ui/card";
+import RewardCostHelp from "@/components/reward-cost-help";
+import { Alert } from "@/components/ui/alert";
+import { MAX_STAMPS } from "@/lib/apple-pass/layout";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import {
   Dialog,
@@ -107,13 +110,34 @@ function DiscountPicker({ squareDiscounts }: { squareDiscounts: SquareDiscount[]
   );
 }
 
+/** The reward cost field: "Stamps needed" up to MAX_STAMPS on a stamp card, unlimited points otherwise. */
+function CostField({ id, stamps, defaultValue }: { id: string; stamps: boolean; defaultValue: number }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{stamps ? "Stamps needed" : "Points cost"}</Label>
+      <Input
+        id={id}
+        name="pointsCost"
+        type="number"
+        min={1}
+        max={stamps ? MAX_STAMPS : undefined}
+        defaultValue={defaultValue}
+        required
+      />
+      {stamps && <span className="text-[12px] text-muted-foreground">Up to {MAX_STAMPS} on a stamp card.</span>}
+    </div>
+  );
+}
+
 function EditRewardDialog({
   tier,
+  stamps,
   linkedName,
   squareConnected,
   squareDiscounts,
 }: {
   tier: Tier;
+  stamps: boolean;
   linkedName: string | null;
   squareConnected: boolean;
   squareDiscounts: SquareDiscount[];
@@ -128,7 +152,7 @@ function EditRewardDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Edit reward</DialogTitle>
-          <DialogDescription>Update the name or points cost.</DialogDescription>
+          <DialogDescription>Update the name or {stamps ? "stamps needed" : "points cost"}.</DialogDescription>
         </DialogHeader>
         <form action={updateRewardTier.bind(null, tier.id)} className="mt-4 flex flex-col gap-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -136,18 +160,13 @@ function EditRewardDialog({
               <Label htmlFor={`label-${tier.id}`}>Reward name</Label>
               <Input id={`label-${tier.id}`} name="label" defaultValue={tier.label} required />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`pointsCost-${tier.id}`}>Points cost</Label>
-              <Input
-                id={`pointsCost-${tier.id}`}
-                name="pointsCost"
-                type="number"
-                min={1}
-                defaultValue={tier.points_cost}
-                required
-              />
-            </div>
+            <CostField
+              id={`pointsCost-${tier.id}`}
+              stamps={stamps}
+              defaultValue={tier.points_cost}
+            />
           </div>
+          <RewardCostHelp />
           <Button type="submit" className="self-start">
             Save changes
           </Button>
@@ -179,16 +198,20 @@ function EditRewardDialog({
 
 export default function RewardsForm({
   tiers,
+  stamps,
   squareConnected,
   squareDiscounts,
 }: {
   tiers: Tier[];
+  /** The card shows stamps, so rewards are counted in stamps and capped. */
+  stamps: boolean;
   squareConnected: boolean;
   squareDiscounts: SquareDiscount[];
 }) {
   const active = tiers.filter((t) => !t.archived_at);
   const archived = tiers.filter((t) => t.archived_at);
   const [showArchived, setShowArchived] = useState(false);
+  const overLimit = stamps ? active.filter((t) => t.points_cost > MAX_STAMPS) : [];
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
@@ -203,7 +226,7 @@ export default function RewardsForm({
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Add a reward</DialogTitle>
-              <DialogDescription>Give it a name and a points cost.</DialogDescription>
+              <DialogDescription>Give it a name and {stamps ? "how many stamps it takes" : "a points cost"}.</DialogDescription>
             </DialogHeader>
             <form action={createRewardTier} className="mt-4 flex flex-col gap-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -211,11 +234,9 @@ export default function RewardsForm({
                   <Label htmlFor="label">Reward name</Label>
                   <Input id="label" name="label" placeholder="A free coffee" required />
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="pointsCost">Points cost</Label>
-                  <Input id="pointsCost" name="pointsCost" type="number" min={1} defaultValue={10} required />
-                </div>
+                <CostField id="pointsCost" stamps={stamps} defaultValue={10} />
               </div>
+              <RewardCostHelp />
 
               {squareConnected ? (
                 <DiscountPicker squareDiscounts={squareDiscounts} />
@@ -233,6 +254,13 @@ export default function RewardsForm({
         </Dialog>
       </div>
 
+      {overLimit.length > 0 && (
+        <Alert variant="destructive">
+          Stamp cards go up to {MAX_STAMPS} stamps, so {overLimit.map((t) => t.label).join(", ")} shows as a number on
+          the card. Lower it to {MAX_STAMPS} or fewer, or switch the card to show a number in Card design.
+        </Alert>
+      )}
+
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <CardHeader className="flex-row items-center justify-between gap-2">
           <CardTitle>Active rewards</CardTitle>
@@ -245,7 +273,7 @@ export default function RewardsForm({
               <TableHeader>
                 <TableRow>
                   <TableHead>Reward</TableHead>
-                  <TableHead className="text-right">Points</TableHead>
+                  <TableHead className="text-right">{stamps ? "Stamps" : "Points"}</TableHead>
                   <TableHead>Square</TableHead>
                   <TableHead />
                 </TableRow>
@@ -270,6 +298,7 @@ export default function RewardsForm({
                         <div className="flex items-center justify-end gap-2">
                           <EditRewardDialog
                             tier={tier}
+                            stamps={stamps}
                             linkedName={linkedName}
                             squareConnected={squareConnected}
                             squareDiscounts={squareDiscounts}

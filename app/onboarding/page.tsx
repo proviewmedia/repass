@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import RewardCostHelp from "@/components/reward-cost-help";
 
 export default function OnboardingPage({ searchParams }: { searchParams: { error?: string } }) {
   return (
@@ -49,6 +50,8 @@ export default function OnboardingPage({ searchParams }: { searchParams: { error
                 <Label htmlFor="rewardDescription">What the reward is</Label>
                 <Input id="rewardDescription" type="text" name="rewardDescription" defaultValue="A free item" required />
               </div>
+
+              <RewardCostHelp />
 
               <Button type="submit">Create my card</Button>
             </form>

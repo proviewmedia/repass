@@ -5,6 +5,7 @@ import { refreshShopCards } from "@/lib/card-refresh";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createDiscount, type PosConnectionRow } from "@/lib/square";
+import { MAX_STAMPS } from "@/lib/apple-pass/layout";
 
 async function requireBusiness() {
   const supabase = await createClient();
@@ -16,13 +17,23 @@ async function requireBusiness() {
     redirect("/login?redirectTo=/dashboard/rewards");
   }
 
-  const { data: business } = await supabase.from("businesses").select("id").eq("owner_user_id", user!.id).single();
+  const { data: business } = await supabase
+    .from("businesses")
+    .select("id, points_display_style")
+    .eq("owner_user_id", user!.id)
+    .single();
 
   if (!business) {
     redirect("/onboarding");
   }
 
   return { supabase, business: business! };
+}
+
+/** Stamp cards hold each reward to MAX_STAMPS; points have no limit. */
+function stampLimitError(business: { points_display_style?: string | null }, pointsCost: number): string | null {
+  if (business.points_display_style !== "stamps" || pointsCost <= MAX_STAMPS) return null;
+  return `Stamp cards go up to ${MAX_STAMPS} stamps. Pick ${MAX_STAMPS} or fewer, or switch your card to show a number in Card design.`;
 }
 
 async function resolveSquareDiscountId(
@@ -74,6 +85,10 @@ export async function createRewardTier(formData: FormData) {
   if (!pointsCost) {
     redirect(`/dashboard/rewards?error=${encodeURIComponent("Points cost must be at least 1.")}`);
   }
+  const createLimit = stampLimitError(business, pointsCost);
+  if (createLimit) {
+    redirect(`/dashboard/rewards?error=${encodeURIComponent(createLimit)}`);
+  }
 
   let squareDiscountId: string | null;
   try {
@@ -108,6 +123,10 @@ export async function updateRewardTier(tierId: string, formData: FormData) {
 
   if (!label || !pointsCost) {
     redirect(`/dashboard/rewards?error=${encodeURIComponent("A reward needs a name and a points cost.")}`);
+  }
+  const updateLimit = stampLimitError(business, pointsCost);
+  if (updateLimit) {
+    redirect(`/dashboard/rewards?error=${encodeURIComponent(updateLimit)}`);
   }
 
   const { error } = await supabase

@@ -9,6 +9,7 @@ import { upsertPreviewPass } from "@/lib/passes";
 import { refreshShopCards } from "@/lib/card-refresh";
 import { geocodeAddress } from "@/lib/geocode";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { MAX_STAMPS } from "@/lib/apple-pass/layout";
 
 const COLOR_PRESETS = ["dark", "blue", "green", "red", "purple", "orange"];
 const POINTS_DISPLAY_STYLES = ["number", "stamps"];
@@ -136,6 +137,25 @@ export async function updateSettings(formData: FormData) {
 
   if (!name) {
     redirect(`/dashboard/card-design?error=${encodeURIComponent("Business name is required.")}`);
+  }
+
+  // Stamp cards hold each reward to MAX_STAMPS, so a shop with a bigger
+  // reward keeps the number style until it lowers that reward.
+  if (pointsDisplayStyle === "stamps") {
+    const { data: bigTiers } = await supabase
+      .from("reward_tiers")
+      .select("label")
+      .eq("business_id", business!.id)
+      .is("archived_at", null)
+      .gt("points_cost", MAX_STAMPS);
+    if (bigTiers && bigTiers.length > 0) {
+      const names = bigTiers.map((t) => t.label).join(", ");
+      redirect(
+        `/dashboard/card-design?error=${encodeURIComponent(
+          `Stamp cards go up to ${MAX_STAMPS} stamps. Lower ${names} to ${MAX_STAMPS} or fewer on Rewards first, or keep the number style.`,
+        )}`,
+      );
+    }
   }
 
   let logoUrl: string | null,

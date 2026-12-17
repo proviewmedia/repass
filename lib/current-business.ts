@@ -18,7 +18,7 @@ export const getCurrentBusiness = cache(async () => {
 
   const { data: business } = await supabase
     .from("businesses")
-    .select("id, name, slug, subscription_status, points_per_action")
+    .select("id, name, slug, subscription_status, points_per_action, points_display_style")
     .eq("owner_user_id", user!.id)
     .single();
 

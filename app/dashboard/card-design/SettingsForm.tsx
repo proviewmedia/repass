@@ -5,16 +5,12 @@ import QRCode from "qrcode";
 import { Check } from "lucide-react";
 import { updateSettings, previewCard } from "./actions";
 import SubmitButton from "./SubmitButton";
-import {
-  renderNextRewardMessage,
-  renderPointsValue,
-  renderPointsHeaderValue,
-  type RewardTier,
-  type PointsDisplayStyle,
-} from "@/lib/wallet";
-import { appleCardLayout, appleLayoutFields } from "@/lib/apple-pass/layout";
+import { type RewardTier, type PointsDisplayStyle } from "@/lib/wallet";
+import { MAX_STAMPS, appleCardLayout, appleLayoutFields } from "@/lib/apple-pass/layout";
+import RewardCostHelp from "@/components/reward-cost-help";
 import { passColors } from "@/lib/apple-pass/look";
 import ApplePreview from "./ApplePreview";
+import GooglePreview from "./GooglePreview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -81,20 +77,6 @@ function useImageField(initialUrl: string | null) {
   }
 
   return { preview, removed, inputRef, onChange, onRemove };
-}
-
-// Preview-only truncation: a real secondary field is a narrow column (~half
-// the card width) and Apple's documented behavior for an overlong value is
-// truncation, not wrapping (confirmed for primaryFields; flagged in the plan
-// for an on-device check on secondary fields specifically). lib/wallet.ts's
-// renderPointsValue still sends the full (up to 20-dot) string to the real
-// pass unchanged — this only caps what the mockup *displays*, so it doesn't
-// promise a grid that can't actually render that way in a single field.
-const PREVIEW_STAMP_DOT_LIMIT = 8;
-
-function previewStampDisplay(value: string): string {
-  if (value.length <= PREVIEW_STAMP_DOT_LIMIT) return value;
-  return value.slice(0, PREVIEW_STAMP_DOT_LIMIT) + "…";
 }
 
 function ImageField({
@@ -183,9 +165,6 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
     }
   }, [previewUrl]);
 
-  const swatchHex =
-    colorMode === "custom" ? customColor : (COLOR_PRESETS.find((c) => c.value === colorPreset) || COLOR_PRESETS[0]).hex;
-
   function onColorValueChange(value: string) {
     if (value === "custom") {
       setColorMode("custom");
@@ -197,10 +176,10 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
 
   const showWideOnGoogle = walletView === "google" && wideLogo.preview && !wideLogo.removed;
 
+  const stampsOverLimit =
+    pointsDisplayStyle === "stamps" ? rewardTiers.filter((t) => t.pointsCost > MAX_STAMPS) : [];
+
   const PREVIEW_BALANCE = 3;
-  const previewPointsValue = renderPointsValue(PREVIEW_BALANCE, rewardTiers, pointsDisplayStyle);
-  const previewHeaderValue = renderPointsHeaderValue(PREVIEW_BALANCE, rewardTiers, pointsDisplayStyle);
-  const previewNextReward = renderNextRewardMessage(PREVIEW_BALANCE, rewardTiers);
   // The Apple card's real layout logic, run on the form's current values.
   const appleLayout = appleCardLayout(
     {
@@ -225,6 +204,17 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
   const appleLogoSrc =
     (logo.preview && !logo.removed ? logo.preview : null) ||
     (wideLogo.preview && !wideLogo.removed ? wideLogo.preview : null) ||
+    `/api/card-preview/letter-logo?${new URLSearchParams({
+      name: name || "Your Business",
+      color: colorMode === "custom" ? customColor : colorPreset,
+    })}`;
+
+  // Google's round logo falls back like the real card: logo, then the
+  // notification icon, then the thumbnail, then the letter logo.
+  const googleLogoSrc =
+    (logo.preview && !logo.removed ? logo.preview : null) ||
+    (icon.preview && !icon.removed ? icon.preview : null) ||
+    (thumbnail.preview && !thumbnail.removed ? thumbnail.preview : null) ||
     `/api/card-preview/letter-logo?${new URLSearchParams({
       name: name || "Your Business",
       color: colorMode === "custom" ? customColor : colorPreset,
@@ -336,7 +326,7 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
             />
             <ImageField
               label="Banner image (1125×369, optional)"
-              hint="A wide photo across the middle of the card. Keep text out of it: on Apple Wallet your customer's points or stamps sit on top of it."
+              hint="A wide photo. Apple Wallet shows it across the middle with the points or stamps on top, so keep text out of it. Google Wallet shows it along the bottom."
               fieldName="strip"
               removeFieldName="removeStrip"
               field={strip}
@@ -355,7 +345,7 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
                 />
                 <ImageField
                   label="Thumbnail (180×180, optional)"
-                  hint="Shown top right of the card on Google Wallet. Apple's loyalty card style has no thumbnail."
+                  hint="Google Wallet uses it as the round logo when you haven't uploaded a logo. Apple's loyalty card style has no thumbnail."
                   fieldName="thumbnail"
                   removeFieldName="removeThumbnail"
                   field={thumbnail}
@@ -415,11 +405,18 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
                 <div className="flex items-center gap-1.5">
                   <RadioGroupItem value="stamps" id="pointsDisplay-stamps" />
                   <Label htmlFor="pointsDisplay-stamps" className="cursor-pointer font-normal">
-                    Stamps that fill in, sized to the next reward (circles on Apple Wallet, up to 20)
+                    Stamps that fill in, sized to the next reward (up to {MAX_STAMPS} per reward)
                   </Label>
                 </div>
               </RadioGroup>
               <input type="hidden" name="pointsDisplayStyle" value={pointsDisplayStyle} />
+              {stampsOverLimit.length > 0 && (
+                <span className="text-[13px] text-destructive">
+                  Stamp cards go up to {MAX_STAMPS} stamps. Lower {stampsOverLimit.map((t) => t.label).join(", ")} to{" "}
+                  {MAX_STAMPS} or fewer on Rewards first, or keep the number style.
+                </span>
+              )}
+              <RewardCostHelp />
             </div>
           </CardContent>
         </Card>
@@ -524,8 +521,8 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
       <div className="card-preview-wrap">
         <span className="auth-sub" style={{ marginBottom: 10, display: "block" }}>
           {walletView === "apple"
-            ? "Your Apple Wallet card, shown with 3 points as an example."
-            : "Android cards still come from WalletWallet, so this Google view is close but not exact."}
+            ? `Your Apple Wallet card, shown with ${PREVIEW_BALANCE} ${pointsDisplayStyle === "stamps" ? "stamps" : "points"} as an example.`
+            : `Your Google Wallet card, shown with ${PREVIEW_BALANCE} ${pointsDisplayStyle === "stamps" ? "stamps" : "points"} as an example. Google sets the layout; the words, colors and pictures are yours.`}
         </span>
 
         <div className="card-preview-toggle">
@@ -557,79 +554,17 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
             showBack={showBack}
           />
         ) : (
-          <div className="card-preview" style={{ background: swatchHex }}>
-            {!showBack ? (
-              <>
-                <div className="card-preview-head">
-                  <div className="card-preview-head-left">
-                    {showWideOnGoogle ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={wideLogo.preview!} alt="Wide logo" className="card-preview-wide-logo" />
-                    ) : (
-                      <>
-                        {logo.preview && !logo.removed ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={logo.preview} alt="Logo" className="card-preview-logo" />
-                        ) : (
-                          <div className="card-preview-logo card-preview-logo--placeholder">
-                            {(name || "?").charAt(0).toUpperCase()}
-                          </div>
-                        )}
-                        <span>{name || "Your Business"}</span>
-                      </>
-                    )}
-                  </div>
-                  <div className="card-preview-header-field">
-                    <span className="card-preview-label">POINTS</span>
-                    <span>{previewHeaderValue}</span>
-                  </div>
-                </div>
-
-                <div className="card-preview-strip-zone">
-                  {strip.preview && !strip.removed && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={strip.preview} alt="Banner" className="card-preview-strip" />
-                  )}
-                  <div className="card-preview-title">{programName || name || "Your Program"}</div>
-                </div>
-
-                <div className="card-preview-fields-row">
-                  <div className="card-preview-field">
-                    <span className="card-preview-label">POINTS</span>
-                    <span>{pointsDisplayStyle === "stamps" ? previewStampDisplay(previewPointsValue) : previewPointsValue}</span>
-                  </div>
-                  <div className="card-preview-field card-preview-field--right card-preview-field--text">
-                    <span className="card-preview-label">NEXT REWARD</span>
-                    <span>{previewNextReward}</span>
-                  </div>
-                </div>
-
-                <div className="card-preview-qr-wrap">
-                  {mockQr && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={mockQr} alt="QR code" className="card-preview-qr" />
-                  )}
-                  <div className="card-preview-caption">PREVIEW-0000</div>
-                </div>
-
-                {thumbnail.preview && !thumbnail.removed && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={thumbnail.preview} alt="Thumbnail" className="card-preview-thumbnail" />
-                )}
-              </>
-            ) : (
-              <div className="card-preview-back">
-                <div className="card-preview-back-field">
-                  <span className="card-preview-label">Notifications</span>
-                  <span>(blank until a reward fires)</span>
-                </div>
-                <div className="card-preview-back-field">
-                  <span className="card-preview-label">Next reward</span>
-                  <span>{previewNextReward}</span>
-                </div>
-              </div>
-            )}
-          </div>
+          <GooglePreview
+            name={name || "Your Business"}
+            layout={appleLayout}
+            backFields={appleFields.backFields}
+            colors={appleColors}
+            logoSrc={googleLogoSrc}
+            wideLogoSrc={showWideOnGoogle ? wideLogo.preview : null}
+            bannerSrc={strip.preview && !strip.removed ? strip.preview : null}
+            qrSrc={mockQr}
+            showBack={showBack}
+          />
         )}
 
         <Button
