@@ -37,10 +37,6 @@ export interface SampleShop {
   balance: number;
   /** One line under the card in the gallery. */
   line: string;
-  /** Leave the banner off, like a shop that never uploads one. */
-  noBanner?: boolean;
-  /** Which stand in for the shop's banner photo to draw. */
-  banner?: "glow" | "stripes" | "weave";
   /** Show a wide wordmark logo instead of the round logo where the wallet allows it (Google). */
   wordmark?: boolean;
   details?: { address?: string; phone?: string; websiteUrl?: string; reviewUrl?: string; rewardTerms?: string };
@@ -101,7 +97,6 @@ export const SHOPS: SampleShop[] = [
     color: "#14306b",
     glow: "#5b8def",
     glyph: "dumbbell",
-    banner: "stripes",
     style: "number",
     rewardTiers: [{ label: "Free month", pointsCost: 50 }],
     balance: 42,
@@ -115,7 +110,6 @@ export const SHOPS: SampleShop[] = [
     color: "#4a2340",
     glow: "#c98bb5",
     glyph: "bag",
-    banner: "weave",
     wordmark: true,
     style: "stamps",
     rewardTiers: [{ label: "$15 off", pointsCost: 5 }],
@@ -145,48 +139,6 @@ function logoSrc(glyph: string, fg: string): string {
     `<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150">` +
       `<circle cx="75" cy="75" r="75" fill="${fg}" fill-opacity="0.16"/>` +
       `<g transform="translate(39 39) scale(3)" fill="none" stroke="${fg}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[glyph]}</g>` +
-      `</svg>`,
-  );
-}
-
-/** Banner art in the shop's colors, standing in for a photo of the shop. */
-function bannerSrc(shop: SampleShop): string {
-  const { id, color, glow, glyph } = shop;
-  const W = 1125;
-  const H = 369;
-  let defs = "";
-  let layers = "";
-  if (shop.banner === "stripes") {
-    // Bold diagonal bands, like light across a gym floor.
-    defs +=
-      `<linearGradient id="s-${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${glow}" stop-opacity="0"/><stop offset="0.5" stop-color="${glow}" stop-opacity="0.55"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></linearGradient>`;
-    for (let i = 0; i < 6; i++) {
-      const x = -200 + i * 230;
-      layers += `<polygon points="${x},${H} ${x + 120},${H} ${x + 360},0 ${x + 240},0" fill="url(#s-${id})" opacity="${0.35 + (i % 3) * 0.2}"/>`;
-    }
-    layers += `<rect width="${W}" height="${H}" fill="url(#g-${id})"/>`;
-  } else if (shop.banner === "weave") {
-    // A fine woven texture, like fabric on a shop table.
-    defs +=
-      `<pattern id="w-${id}" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
-      `<path d="M0 7h28M0 21h28" stroke="${glow}" stroke-opacity="0.28" stroke-width="3"/>` +
-      `<path d="M7 0v28M21 0v28" stroke="${glow}" stroke-opacity="0.14" stroke-width="3"/>` +
-      `</pattern>`;
-    layers += `<rect width="${W}" height="${H}" fill="url(#w-${id})"/><rect width="${W}" height="${H}" fill="url(#g-${id})"/>`;
-  } else {
-    // Warm glows with a soft pattern of the shop's icon.
-    defs +=
-      `<radialGradient id="b-${id}" cx="0.1" cy="1" r="0.7"><stop offset="0" stop-color="${glow}" stop-opacity="0.55"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>` +
-      `<pattern id="p-${id}" width="132" height="132" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">` +
-      `<g transform="translate(36 36) scale(2.5)" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[glyph]}</g>` +
-      `</pattern>`;
-    layers += `<rect width="${W}" height="${H}" fill="url(#g-${id})"/><rect width="${W}" height="${H}" fill="url(#b-${id})"/><rect width="${W}" height="${H}" fill="url(#p-${id})"/>`;
-  }
-  return svgDataUrl(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
-      `<defs><radialGradient id="g-${id}" cx="0.82" cy="0.2" r="0.75"><stop offset="0" stop-color="${glow}" stop-opacity="0.8"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>${defs}</defs>` +
-      `<rect width="${W}" height="${H}" fill="${color}"/>` +
-      layers +
       `</svg>`,
   );
 }
@@ -222,7 +174,7 @@ function sampleQr() {
 }
 
 /** Everything the Apple and Google previews need for one sample shop. */
-export async function shopCard(shop: SampleShop, opts: { balance?: number; banner?: boolean } = {}): Promise<ShopCardProps> {
+export async function shopCard(shop: SampleShop, opts: { balance?: number } = {}): Promise<ShopCardProps> {
   const balance = opts.balance ?? shop.balance;
   const layout = appleCardLayout(
     {
@@ -244,7 +196,8 @@ export async function shopCard(shop: SampleShop, opts: { balance?: number; banne
       colors,
       logoSrc: logoSrc(shop.glyph, colors.foregroundColor),
       wideLogoSrc: shop.wordmark ? wordmarkSrc(shop.name, colors.foregroundColor) : null,
-      bannerSrc: opts.banner === false || shop.noBanner ? null : bannerSrc(shop),
+      // No banner photo: the cards show the plain Apple and Google templates.
+      bannerSrc: null,
       qrSrc: await sampleQr(),
     },
   };
