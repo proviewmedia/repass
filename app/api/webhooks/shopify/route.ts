@@ -93,11 +93,11 @@ async function handleOrderPaid(
 ) {
   const { data: connection } = await admin
     .from("pos_connections")
-    .select("id, business_id")
+    .select("id, business_id, award_online_orders")
     .eq("provider", "shopify")
     .eq("external_merchant_id", shop)
     .is("disconnected_at", null)
-    .maybeSingle<{ id: string; business_id: string }>();
+    .maybeSingle<{ id: string; business_id: string; award_online_orders: boolean | null }>();
 
   // Not an error: Shopify may still deliver events from before a disconnect.
   if (!connection) {
@@ -111,8 +111,10 @@ async function handleOrderPaid(
     return NextResponse.json({ received: true });
   }
 
-  if (!isAwardableChannel(order)) {
-    console.info(`[shopify-webhook] order=${orderId} not awardable; source_name=${order.source_name || "(none)"}`);
+  if (!isAwardableChannel(order, Boolean(connection.award_online_orders))) {
+    console.info(
+      `[shopify-webhook] order=${orderId} not awardable; source_name=${order.source_name || "(none)"} (online orders off for this shop)`,
+    );
     return NextResponse.json({ received: true });
   }
 

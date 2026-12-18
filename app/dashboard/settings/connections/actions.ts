@@ -412,3 +412,25 @@ export async function importShopifyCustomers() {
 
   redirect(`/dashboard/settings/connections?imported=${imported}&skipped=${skipped}`);
 }
+
+// The owner's choice of whether Shopify online orders earn points, on top of
+// in-store POS sales, which always do.
+export async function setShopifyOnlineOrders(formData: FormData) {
+  const supabase = await createClient();
+  const businessId = await getOwnedBusinessId(supabase);
+  const enabled = formData.get("award_online_orders") === "on";
+
+  const { error } = await supabase
+    .from("pos_connections")
+    .update({ award_online_orders: enabled })
+    .eq("business_id", businessId)
+    .eq("provider", "shopify")
+    .is("disconnected_at", null);
+
+  if (error) {
+    console.error("Failed to save Shopify online orders setting", error);
+    redirect("/dashboard/settings/connections?error=Couldn't save that setting. Please try again.");
+  }
+
+  redirect(`/dashboard/settings/connections?online_orders=${enabled ? "on" : "off"}`);
+}
