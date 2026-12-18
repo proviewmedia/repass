@@ -614,5 +614,8 @@
 .mk-plan-amount b { font-weight: 650; color: var(--mk-ink); }
 .mk-plan-list svg { color: var(--mk-accent); }
 /* Totals row inside the Know your regulars card */
-.mk .mk-regulars-stats { margin-bottom: 14px; }
-.mk .mk-regulars-stats .mk-dash-stat b { font-size: 20px; }
+.mk .mk-regulars-stats { gap: 6px; margin-bottom: 8px; }
+.mk .mk-regulars-stats .mk-dash-stat { padding: 7px 10px; border-radius: 8px; }
+.mk .mk-regulars-stats .mk-dash-stat small { font-size: 10.5px; }
+.mk .mk-regulars-stats .mk-dash-stat b { font-size: 15px; margin-top: 1px; }
+.mk .mk-regulars-stats .mk-dash-stat em { font-size: 10px; margin-top: 0; }
