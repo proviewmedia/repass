@@ -7,7 +7,7 @@
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://repassconnect.com";
 
-const FAQ: Array<{ q: string; a: string }> = [
+export const FAQ: Array<{ q: string; a: string }> = [
   {
     q: "Do my customers have to download anything?",
     a: "No. Apple Wallet and Google Wallet are already on their phone. They tap a link, the card is added, and that is the whole setup.",
@@ -31,6 +31,10 @@ const FAQ: Array<{ q: string; a: string }> = [
   {
     q: "Does the card update itself?",
     a: "Yes. A balance change pushes straight to the card in their wallet, and crossing a reward sends a notification to their lock screen. You never ask anyone to re download anything.",
+  },
+  {
+    q: "Can I try it before I pay?",
+    a: "Yes. Set up your card, design it, and send it to your own phone for free. Billing starts when you go live and open the card to your customers.",
   },
   {
     q: "What happens if I cancel?",
