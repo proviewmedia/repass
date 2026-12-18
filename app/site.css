@@ -330,3 +330,12 @@
   .mk-faq-item summary { font-size: 16px; padding: 18px 0; }
   .mk-foot-cols { gap: 40px; }
 }
+
+/* ---------- Top bar at phone width: more room around Log in and Get started ---------- */
+@media (max-width: 480px) {
+  .mk-nav-inner { height: 64px; }
+  .mk-brand-tail { display: none; }
+  .mk-nav-links { gap: 22px; }
+  .mk-nav-links a.mk-nav-quiet { font-size: 15px; font-weight: 600; color: var(--mk-ink); }
+  .mk-nav-links .mk-btn--sm { padding: 9px 18px; font-size: 14.5px; }
+}

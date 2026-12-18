@@ -98,7 +98,12 @@ export default async function Home() {
 
       <nav className="mk-nav">
         <div className="mk-wrap mk-nav-inner">
-          <Brand href={null} size={30} />
+          <div className="brand mk-nav-brand">
+            <Brand href={null} size={30} iconOnly />
+            <span className="brand-word">
+              Repass<span className="mk-brand-tail"> Connect</span>
+            </span>
+          </div>
           <div className="mk-nav-links">
             <a href="#story">The story</a>
             <a href="#cards">Cards</a>
