@@ -657,3 +657,7 @@
   .mk .mk-feats--row { grid-template-columns: 1fr; gap: 44px; max-width: 460px; }
 }
 .mk #story .mk-head, .mk #counter .mk-head { margin-bottom: 44px; }
+
+/* Gallery: line the captions up under cards of different heights */
+.mk .mk-gallery { align-items: stretch; }
+.mk .mk-gallery-card { flex: 1; }

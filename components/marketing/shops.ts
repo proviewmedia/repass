@@ -107,10 +107,9 @@ export const SHOPS: SampleShop[] = [
     kind: "Boutique",
     name: "Fern & Thread",
     programName: "Fern Friends",
-    color: "#efe7dc",
-    glow: "#d9c7ad",
+    color: "#4a2340",
+    glow: "#c98bb5",
     glyph: "bag",
-    noBanner: true,
     style: "number",
     rewardTiers: [
       { label: "$15 off", pointsCost: 20 },
@@ -147,16 +146,20 @@ function logoSrc(glyph: string, fg: string): string {
 }
 
 /** Soft banner art in the shop's colors, standing in for a photo of the shop. */
-function bannerSrc(id: string, color: string, glow: string): string {
+function bannerSrc(id: string, color: string, glow: string, glyph: string): string {
   return svgDataUrl(
     `<svg xmlns="http://www.w3.org/2000/svg" width="1125" height="369" viewBox="0 0 1125 369">` +
       `<defs>` +
       `<radialGradient id="a-${id}" cx="0.82" cy="0.2" r="0.75"><stop offset="0" stop-color="${glow}" stop-opacity="0.9"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>` +
       `<radialGradient id="b-${id}" cx="0.1" cy="1" r="0.7"><stop offset="0" stop-color="${glow}" stop-opacity="0.55"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>` +
+      `<pattern id="p-${id}" width="132" height="132" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">` +
+      `<g transform="translate(36 36) scale(2.5)" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[glyph]}</g>` +
+      `</pattern>` +
       `</defs>` +
       `<rect width="1125" height="369" fill="${color}"/>` +
       `<rect width="1125" height="369" fill="url(#a-${id})"/>` +
       `<rect width="1125" height="369" fill="url(#b-${id})"/>` +
+      `<rect width="1125" height="369" fill="url(#p-${id})"/>` +
       `</svg>`,
   );
 }
@@ -202,7 +205,7 @@ export async function shopCard(shop: SampleShop, opts: { balance?: number; banne
       fields: appleLayoutFields(layout, { value: " " }),
       colors,
       logoSrc: logoSrc(shop.glyph, colors.foregroundColor),
-      bannerSrc: opts.banner === false || shop.noBanner ? null : bannerSrc(shop.id, shop.color, shop.glow),
+      bannerSrc: opts.banner === false || shop.noBanner ? null : bannerSrc(shop.id, shop.color, shop.glow, shop.glyph),
       qrSrc: await sampleQr(),
     },
   };
