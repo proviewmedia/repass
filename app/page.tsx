@@ -354,140 +354,131 @@ export default async function Home() {
             </p>
           </div>
 
-          <div className="mk-console">
-            <aside className="mk-console-side" aria-hidden="true">
-              <div className="mk-console-biz">{cafe.name}</div>
-              {["Dashboard", "Customers", "Rewards", "Card Design", "Signage", "Settings"].map((label, i) => (
-                <div key={label} className={`mk-console-item${i === 0 ? " on" : ""}`}>
-                  {label}
-                </div>
-              ))}
-            </aside>
-            <div className="mk-console-main">
-              <div className="mk-bento">
-                <Card className="mk-bento-stats">
-                  <CardHeader>
-                    <CardTitle>Good morning</CardTitle>
-                    <CardDescription>Here is how your regulars are doing.</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="mk-stats">
-                      <div className="mk-stat">
-                        <span className="mk-stat-icon">
-                          <Users className="h-4 w-4" />
-                        </span>
-                        <span>
-                          <b>214</b> <em>+12 this week</em>
-                          <small>Customers</small>
-                        </span>
-                      </div>
-                      <div className="mk-stat">
-                        <span className="mk-stat-icon">
-                          <Stamp className="h-4 w-4" />
-                        </span>
-                        <span>
-                          <b>1,480</b> <em>+96 this week</em>
-                          <small>Stamps given</small>
-                        </span>
-                      </div>
-                      <div className="mk-stat">
-                        <span className="mk-stat-icon">
-                          <Gift className="h-4 w-4" />
-                        </span>
-                        <span>
-                          <b>63</b> <em>+5 this week</em>
-                          <small>Rewards earned</small>
-                        </span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="mk-bento-design">
-                  <CardHeader>
-                    <CardTitle>Card design</CardTitle>
-                    <CardDescription>Change it once. Every card already out there updates.</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="mk-swatches" aria-hidden="true">
-                      {["#3b2418", "#14306b", "#3e5a48", "#8a2045", "#a8501b", "#17191d"].map((c, i) => (
-                        <i key={c} style={{ background: c }} className={i === 0 ? "on" : ""} />
-                      ))}
-                    </div>
-                    <div className="mk-console-card">
-                      <WalletCard card={consoleCard} />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="mk-bento-people">
-                  <CardHeader>
-                    <CardTitle>Customers</CardTitle>
-                    <CardDescription>Everyone who carries your card.</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {[
-                      ["MR", "Maya R.", "9 stamps", "today"],
-                      ["DK", "Devon K.", "4 stamps", "yesterday"],
-                      ["LS", "Lena S.", "Reward ready", "Monday"],
-                    ].map(([initials, who, stamps, when]) => (
-                      <div key={who} className="mk-person">
-                        <span className="mk-avatar">{initials}</span>
-                        <span className="mk-person-name">
-                          <b>{who}</b>
-                          <span>Last visit {when}</span>
-                        </span>
-                        <span className={stamps === "Reward ready" ? "mk-pill mk-pill--go" : "mk-pill"}>{stamps}</span>
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-
-                <Card className="mk-bento-connect">
-                  <CardHeader>
-                    <CardTitle>Connections</CardTitle>
-                    <CardDescription>A sale with a customer on it earns a stamp.</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {(
-                      [
-                        ["Square", true],
-                        ["Clover", false],
-                        ["Stripe", false],
-                      ] as const
-                    ).map(([name, on]) => (
-                      <div key={name} className="mk-connect-row">
-                        <b>{name}</b>
-                        <Badge variant={on ? "success" : "neutral"}>
-                          {on ? (
-                            <>
-                              <CheckCircle2 className="h-3.5 w-3.5" /> Connected
-                            </>
-                          ) : (
-                            "Connect"
-                          )}
-                        </Badge>
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-
-                <Card className="mk-bento-rewards">
-                  <CardHeader>
-                    <CardTitle>Rewards</CardTitle>
-                    <CardDescription>What your regulars are working toward.</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="mk-reward">
-                      <Gift className="h-4 w-4" />
-                      <b>Free latte</b>
-                      <span>10 stamps</span>
-                    </div>
-                  </CardContent>
-                </Card>
+          <div className="mk-feats">
+            <div className="mk-feat">
+              <div className="mk-feat-copy">
+                <h3>Make it yours.</h3>
+                <p>Pick your colors, add your logo and banner, and watch the card change as you go. Every card already out there updates too.</p>
               </div>
+              <Card className="mk-feat-card">
+                <CardHeader>
+                  <CardTitle>Card design</CardTitle>
+                  <CardDescription>{cafe.name}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="mk-swatches" aria-hidden="true">
+                    {["#3b2418", "#14306b", "#3e5a48", "#8a2045", "#a8501b", "#17191d"].map((c, i) => (
+                      <i key={c} style={{ background: c }} className={i === 0 ? "on" : ""} />
+                    ))}
+                  </div>
+                  <div className="mk-console-card">
+                    <WalletCard card={consoleCard} />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="mk-feat mk-feat--flip">
+              <div className="mk-feat-copy">
+                <h3>Know your regulars.</h3>
+                <p>Everyone who carries your card, in one list. Look someone up, fix a detail, or add a point by hand.</p>
+              </div>
+              <Card className="mk-feat-card">
+                <CardHeader>
+                  <CardTitle>Customers</CardTitle>
+                  <CardDescription>Everyone who carries your card.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {[
+                    ["MR", "Maya R.", "maya@example.com", 9],
+                    ["DK", "Devon K.", "devon@example.com", 4],
+                    ["LS", "Lena S.", "lena@example.com", 10],
+                  ].map(([initials, who, email, points]) => (
+                    <div key={who} className="mk-person">
+                      <span className="mk-avatar">{initials}</span>
+                      <span className="mk-person-name">
+                        <b>{who}</b>
+                        <span>{email}</span>
+                      </span>
+                      <span className="mk-person-pts">{points}</span>
+                      <span className="mk-pill">Add a point</span>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="mk-feat">
+              <div className="mk-feat-copy">
+                <h3>Let the register count.</h3>
+                <p>Connect Square, Clover, or Stripe once. A sale with a customer on it earns a stamp, and the reward takes care of itself.</p>
+              </div>
+              <Card className="mk-feat-card">
+                <CardHeader>
+                  <CardTitle>Connections</CardTitle>
+                  <CardDescription>A sale with a customer on it earns a stamp.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {(
+                    [
+                      ["Square", true],
+                      ["Clover", false],
+                      ["Stripe", false],
+                    ] as const
+                  ).map(([name, on]) => (
+                    <div key={name} className="mk-connect-row">
+                      <b>{name}</b>
+                      <Badge variant={on ? "success" : "neutral"}>
+                        {on ? (
+                          <>
+                            <CheckCircle2 className="h-3.5 w-3.5" /> Connected
+                          </>
+                        ) : (
+                          "Connect"
+                        )}
+                      </Badge>
+                    </div>
+                  ))}
+                  <div className="mk-reward">
+                    <Gift className="h-4 w-4" />
+                    <b>Free latte</b>
+                    <span>10 stamps</span>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* ================= THE NUMBERS ================= */}
+      <section id="numbers" className="mk-section mk-section--dark">
+        <div className="mk-wrap">
+          <div className="mk-head">
+            <p className="mk-kicker mk-kicker--dim">See how it is going</p>
+            <h2 className="mk-title">Your regulars, in numbers.</h2>
+            <p className="mk-body mk-body--dim">
+              Open the dashboard and see how many people carry your card, the points you have given out, and the rewards
+              they have earned, with what changed this week.
+            </p>
+          </div>
+          <div className="mk-numbers">
+            {(
+              [
+                [<Users key="u" className="h-5 w-5" />, "214", "+12 this week", "Customers"],
+                [<Stamp key="s" className="h-5 w-5" />, "1,480", "+96 this week", "Points given out"],
+                [<Gift key="g" className="h-5 w-5" />, "63", "+5 this week", "Rewards earned"],
+              ] as const
+            ).map(([icon, value, delta, label]) => (
+              <div key={label} className="mk-number">
+                <span className="mk-stat-icon">{icon}</span>
+                <b>{value}</b>
+                <em>{delta}</em>
+                <small>{label}</small>
+              </div>
+            ))}
+          </div>
+          <p className="mk-fine">Sample numbers for a made up café.</p>
         </div>
       </section>
 
