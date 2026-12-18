@@ -209,8 +209,8 @@ export async function updateSettings(formData: FormData) {
   }
 
   // Card design lives on every issued pass, so push the refreshed branding to
-  // everyone. WalletWallet no-ops (no push, no quota cost) for anyone whose card
-  // body didn't actually change, and so does the Apple side.
+  // everyone. The Apple side is a no-op (no push) for anyone whose card body
+  // didn't actually change.
   await refreshShopCards(supabase, business!.id);
 
   revalidatePath("/dashboard/card-design");
@@ -220,7 +220,7 @@ export async function updateSettings(formData: FormData) {
 
 // Generates/refreshes a real, non-customer preview pass against the current
 // (possibly unsaved) form values, so a business can scan a real QR and see the
-// actual WalletWallet rendering on their own phone — ground truth, not a mockup.
+// actual card on their own phone, ground truth, not a mockup.
 export async function previewCard(formData: FormData) {
   const supabase = await createClient();
   const {
@@ -233,7 +233,7 @@ export async function previewCard(formData: FormData) {
 
   const { data: business } = await supabase
     .from("businesses")
-    .select("id, preview_serial, logo_url, wide_logo_url, icon_url, thumbnail_url, strip_url, card_address, card_latitude, card_longitude, review_url")
+    .select("id, logo_url, wide_logo_url, icon_url, thumbnail_url, strip_url, card_address, card_latitude, card_longitude, review_url")
     .eq("owner_user_id", user!.id)
     .single();
 
@@ -285,14 +285,8 @@ export async function previewCard(formData: FormData) {
 
   let previewUrl: string;
   try {
-    const preview = await upsertPreviewPass(business!.id, business!.preview_serial, branding, previewCustomer);
+    const preview = await upsertPreviewPass(business!.id, branding, previewCustomer);
     previewUrl = preview.previewUrl;
-    if (preview.newWalletwalletPreviewSerial) {
-      await supabase
-        .from("businesses")
-        .update({ preview_serial: preview.newWalletwalletPreviewSerial })
-        .eq("id", business!.id);
-    }
   } catch (err) {
     redirect(`/dashboard/card-design?error=${encodeURIComponent("Preview failed: " + (err as Error).message)}`);
   }

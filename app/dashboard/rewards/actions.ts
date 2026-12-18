@@ -108,9 +108,8 @@ export async function createRewardTier(formData: FormData) {
     redirect(`/dashboard/rewards?error=${encodeURIComponent(error.message)}`);
   }
 
-  // Apple cards list the rewards and the next one, so refresh them now.
-  // WalletWallet cards keep updating on the next points change, as before.
-  await refreshShopCards(supabase, business.id, { inHouseOnly: true });
+  // The cards list the rewards and the next one, so refresh them now.
+  await refreshShopCards(supabase, business.id);
   revalidatePath("/dashboard/rewards");
   redirect("/dashboard/rewards?saved=1");
 }
@@ -139,9 +138,8 @@ export async function updateRewardTier(tierId: string, formData: FormData) {
     redirect(`/dashboard/rewards?error=${encodeURIComponent(error.message)}`);
   }
 
-  // Apple cards list the rewards and the next one, so refresh them now.
-  // WalletWallet cards keep updating on the next points change, as before.
-  await refreshShopCards(supabase, business.id, { inHouseOnly: true });
+  // The cards list the rewards and the next one, so refresh them now.
+  await refreshShopCards(supabase, business.id);
   revalidatePath("/dashboard/rewards");
   redirect("/dashboard/rewards?saved=1");
 }
@@ -155,9 +153,8 @@ export async function archiveRewardTier(tierId: string) {
     .eq("id", tierId)
     .eq("business_id", business.id);
 
-  // Apple cards list the rewards and the next one, so refresh them now.
-  // WalletWallet cards keep updating on the next points change, as before.
-  await refreshShopCards(supabase, business.id, { inHouseOnly: true });
+  // The cards list the rewards and the next one, so refresh them now.
+  await refreshShopCards(supabase, business.id);
   revalidatePath("/dashboard/rewards");
   redirect("/dashboard/rewards?saved=1");
 }

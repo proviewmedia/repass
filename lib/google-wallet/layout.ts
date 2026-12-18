@@ -122,7 +122,7 @@ export function buildLoyaltyClass(config: GoogleWalletConfig, businessId: string
 /**
  * The customer's loyalty object: their balance (or stamp count), the next
  * reward line, the QR code staff scan (the customer id, same as the Apple
- * and WalletWallet cards), and the latest message from the shop.
+ * card), and the latest message from the shop.
  */
 export function buildLoyaltyObject(
   config: GoogleWalletConfig,

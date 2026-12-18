@@ -1,15 +1,13 @@
 // Hosted "Add to Wallet" page for in-house Apple passes. This is the link
 // customers get by email and on the join success screen when a business uses
 // in-house Apple passes. iPhone and Mac get the Apple pass Repass signs;
-// Android gets the Google Wallet card: Repass's own when Google is in house
-// (see lib/google-wallet), otherwise the one WalletWallet issues.
+// Android gets Repass's own Google Wallet card (see lib/google-wallet).
 
 import { headers } from "next/headers";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { loadApplePass } from "@/lib/apple-pass/store";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { usesInHouseGooglePasses } from "@/lib/google-wallet/config";
+import { googleWalletConfigured } from "@/lib/google-wallet/config";
 import { googlePreviewSaveUrl } from "@/lib/google-wallet/cards";
 
 export const dynamic = "force-dynamic";
@@ -23,12 +21,10 @@ async function googleLinkFor(customerId: string | null): Promise<string | null> 
   if (!customerId) return null;
   const { data } = await createAdminClient()
     .from("customers")
-    .select("google_save_url, walletwallet_serial")
+    .select("google_save_url")
     .eq("id", customerId)
     .maybeSingle();
-  if (data?.google_save_url) return data.google_save_url;
-  if (data?.walletwallet_serial) return `https://api.walletwallet.dev/p/${encodeURIComponent(data.walletwallet_serial)}`;
-  return null;
+  return data?.google_save_url ?? null;
 }
 
 export default async function WalletPassPage({ params }: { params: { serial: string } }) {
@@ -60,7 +56,7 @@ export default async function WalletPassPage({ params }: { params: { serial: str
   // A shop's preview card has no customer; its Google twin is the shop's
   // Google preview card.
   const googleHref =
-    pass.is_preview && usesInHouseGooglePasses(pass.business_id)
+    pass.is_preview && googleWalletConfigured()
       ? googlePreviewSaveUrl(pass.business_id)
       : await googleLinkFor(pass.customer_id);
   const showApple = !isAndroid || !googleHref;
@@ -75,16 +71,35 @@ export default async function WalletPassPage({ params }: { params: { serial: str
             <CardDescription>Add your loyalty card to your phone&apos;s wallet to start earning points.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            {showApple && (
-              <Button asChild className="w-full justify-center">
-                <a href={appleHref}>Add to Apple Wallet</a>
-              </Button>
-            )}
-            {showGoogle && (
-              <Button asChild variant={showApple ? "ghost" : "default"} className="w-full justify-center">
-                <a href={googleHref!}>Save to Google Wallet</a>
-              </Button>
-            )}
+            {/* Official badges, unchanged artwork, same height side by side.
+                Google: at least 48 dp tall, 8 dp clear space, never smaller
+                than another button on the page. Apple: official badge only. */}
+            <div className="flex flex-wrap items-center justify-center gap-4 py-2">
+              {showApple && (
+                <a href={appleHref} className="inline-block leading-none">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/wallet-badges/add-to-apple-wallet-en-us.svg"
+                    alt="Add to Apple Wallet"
+                    width={164}
+                    height={52}
+                    className="block h-[52px] w-auto"
+                  />
+                </a>
+              )}
+              {showGoogle && (
+                <a href={googleHref!} className="inline-block leading-none">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/wallet-badges/add-to-google-wallet-en-us.svg"
+                    alt="Add to Google Wallet"
+                    width={188}
+                    height={52}
+                    className="block h-[52px] w-auto"
+                  />
+                </a>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground">
               If nothing happens, open this page in Safari or Chrome instead of an app&apos;s built in browser.
             </p>

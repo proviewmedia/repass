@@ -1,21 +1,12 @@
-// Client for the WalletWallet API (https://api.walletwallet.dev) — issues and
-// updates Apple/Google Wallet passes. See docs/walletwallet.md for the full
-// captured API reference this is built against.
+// What a loyalty card shows, shared by Repass's own Apple card
+// (lib/apple-pass) and Google card (lib/google-wallet), plus the display
+// helpers the dashboard uses.
 //
 // Client-safe: SettingsForm.tsx (a "use client" component) imports
 // renderNextRewardMessage from here, so this file must never import Node
 // builtins (crypto, etc.) or a Supabase client — that pulls a large
 // browser polyfill into the client bundle. Server-only helpers that need
 // those (e.g. provisionCustomerPass) live in lib/customer-provisioning.ts.
-
-const BASE_URL = "https://api.walletwallet.dev";
-
-function authHeaders(): Record<string, string> {
-  return {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${process.env.WALLETWALLET_API_KEY}`,
-  };
-}
 
 export interface RewardTier {
   pointsCost: number;
@@ -41,8 +32,8 @@ export interface PassBusinessInput {
   pointsDisplayStyle?: PointsDisplayStyle | null;
   /**
    * Shop details for the back of the in-house Apple card, and one store
-   * location for lock screen suggestions. buildPassBody ignores these, so the
-   * WalletWallet card is unchanged.
+   * location for lock screen suggestions. buildPassBody ignores these; the
+   * Apple layout reads them.
    */
   cardDetails?: CardDetails | null;
 }
@@ -108,7 +99,7 @@ export function renderPointsValue(
 }
 
 // Compact "3/10" form for the header field (the only space still visible when
-// a pass is folded in the wallet stack — see docs/walletwallet.md). Plain
+// a pass is folded in the wallet stack). Plain
 // balance for "number" style, or once there's no reward to size it against.
 export function renderPointsHeaderValue(
   pointsBalance: number,
@@ -190,9 +181,9 @@ export interface PassCustomerInput {
   notification: string;
 }
 
-// Single source of truth for pass field shape/order. WalletWallet identifies
-// backFields by array position, so this order must never change once passes
-// have been issued — see docs/walletwallet.md.
+// Single source of truth for pass field shape/order. The Apple card keeps
+// backFields in this order, and the "Notifications" anchor at index 0 drives
+// the reward banner, so the order must never change once cards are issued.
 export function buildPassBody(business: PassBusinessInput, customer: PassCustomerInput) {
   const pointsValue = renderPointsValue(customer.pointsBalance, business.rewardTiers, business.pointsDisplayStyle);
   const headerValue = renderPointsHeaderValue(customer.pointsBalance, business.rewardTiers, business.pointsDisplayStyle);
@@ -262,68 +253,4 @@ export function buildPassBody(business: PassBusinessInput, customer: PassCustome
   }
 
   return body;
-}
-
-async function parseErrorMessage(res: Response): Promise<string> {
-  const data = await res.json().catch(() => null);
-  return (data && typeof data.error === "string" && data.error) || res.statusText;
-}
-
-export interface CreatePassResult {
-  serialNumber: string;
-  shareUrl: string;
-  googleSaveUrl: string;
-}
-
-export async function createPass(
-  business: PassBusinessInput,
-  customer: PassCustomerInput,
-): Promise<CreatePassResult> {
-  const res = await fetch(`${BASE_URL}/api/passes`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify(buildPassBody(business, customer)),
-  });
-
-  if (!res.ok) {
-    throw new Error(`WalletWallet create pass failed: ${await parseErrorMessage(res)}`);
-  }
-
-  const data = await res.json();
-  return { serialNumber: data.serialNumber, shareUrl: data.shareUrl, googleSaveUrl: data.googleSaveUrl };
-}
-
-export interface UpdatePassResult {
-  notifiedDevices: number;
-  unchanged: boolean;
-}
-
-export async function updatePass(
-  serial: string,
-  business: PassBusinessInput,
-  customer: PassCustomerInput,
-): Promise<UpdatePassResult> {
-  const res = await fetch(`${BASE_URL}/api/passes/${encodeURIComponent(serial)}`, {
-    method: "PUT",
-    headers: authHeaders(),
-    body: JSON.stringify(buildPassBody(business, customer)),
-  });
-
-  if (!res.ok) {
-    throw new Error(`WalletWallet update pass failed: ${await parseErrorMessage(res)}`);
-  }
-
-  const data = await res.json();
-  return { notifiedDevices: data.notifiedDevices, unchanged: data.unchanged };
-}
-
-export async function revokePass(serial: string): Promise<void> {
-  const res = await fetch(`${BASE_URL}/api/passes/${encodeURIComponent(serial)}`, {
-    method: "DELETE",
-    headers: { Authorization: `Bearer ${process.env.WALLETWALLET_API_KEY}` },
-  });
-
-  if (!res.ok) {
-    throw new Error(`WalletWallet revoke pass failed: ${await parseErrorMessage(res)}`);
-  }
 }

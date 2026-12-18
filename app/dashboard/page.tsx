@@ -163,7 +163,7 @@ export default async function DashboardPage({
 
   const { data: branding } = await supabase
     .from("businesses")
-    .select("logo_url, preview_serial")
+    .select("logo_url")
     .eq("id", business.id)
     .single();
 
@@ -193,11 +193,8 @@ export default async function DashboardPage({
     : ["", ""];
 
   // Before going live, the owner's setup checklist needs to know whether
-  // they've tried the card on their phone (Apple or WalletWallet preview).
-  let previewed = !!branding?.preview_serial;
-  if (!active && !previewed) {
-    previewed = !!(await findPreviewApplePass(business.id).catch(() => null));
-  }
+  // they've tried the card on their phone (the shop's preview card).
+  const previewed = active ? false : !!(await findPreviewApplePass(business.id).catch(() => null));
 
   const totalPoints = (customers ?? []).reduce((sum, c) => sum + c.points_balance, 0);
   const pointsThisWeek = (recentPositiveEvents ?? []).reduce((sum, e) => sum + e.delta, 0);

@@ -40,7 +40,6 @@ export async function provisionCustomerPass({
     .eq("business_id", business.id)
     .eq("email", email)
     .is("removed_at", null)
-    .is("walletwallet_serial", null)
     .is("apple_pass_serial", null)
     .is("google_wallet_object_id", null)
     .maybeSingle();
