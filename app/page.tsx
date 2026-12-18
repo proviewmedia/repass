@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CardGallery } from "@/components/marketing/CardGallery";
 import { WalletCard } from "@/components/marketing/WalletCard";
-import { SHOPS, shopById, shopCard } from "@/components/marketing/shops";
+import { shopById, shopCard } from "@/components/marketing/shops";
 import "./site.css";
 
 /** A phone frame. Everything on its screen is passed in. */
@@ -77,7 +77,7 @@ function Offer({ icon, title, children }: { icon: React.ReactNode; title: string
 export default async function Home() {
   const cafe = shopById("cafe");
   const [gallery, firstVisit, nineStamps, rewardReady, consoleCard] = await Promise.all([
-    Promise.all(SHOPS.map((s) => shopCard(s))),
+    Promise.all(["cafe", "gym", "boutique"].map((id) => shopCard(shopById(id)))),
     shopCard(cafe, { balance: 1 }),
     shopCard(cafe, { balance: 9 }),
     shopCard(cafe, { balance: 10 }),
@@ -321,8 +321,7 @@ export default async function Home() {
             <p className="mk-kicker">Made for the places people come back to</p>
             <h2 className="mk-title">Your colors. Your logo. Your reward.</h2>
             <p className="mk-body">
-              Stamps for the café, points for the gym, money off for the boutique. Each card here is drawn by the same
-              code that builds the real one, so this is what your customers see.
+              Stamps, points, or money off. Switch between iPhone and Android to see how each one looks.
             </p>
           </div>
           <CardGallery cards={gallery} />
