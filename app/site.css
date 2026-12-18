@@ -188,8 +188,16 @@
 /* ---------- Gallery ---------- */
 .mk-toggle-row { display: flex; justify-content: center; margin: -40px 0 56px; }
 .mk-toggle { display: inline-flex; background: #e8e8ed; border-radius: 999px; padding: 3px; gap: 2px; }
-.mk-toggle button { border: 0; background: transparent; padding: 8px 22px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--mk-soft); cursor: pointer; transition: all .2s; }
-.mk-toggle button.on { background: #fff; color: var(--mk-ink); box-shadow: 0 2px 8px -3px #0a0a1f40; }
+.mk-toggle label { padding: 8px 22px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--mk-soft); cursor: pointer; transition: all .2s; user-select: none; }
+/* The switch is two hidden radio buttons, so it needs no JavaScript. */
+.mk-wallet-radio { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+#mk-wallet-apple:checked ~ .mk-toggle-row .mk-toggle-apple,
+#mk-wallet-google:checked ~ .mk-toggle-row .mk-toggle-google { background: #fff; color: var(--mk-ink); box-shadow: 0 2px 8px -3px #0a0a1f40; }
+#mk-wallet-apple:focus-visible ~ .mk-toggle-row .mk-toggle-apple,
+#mk-wallet-google:focus-visible ~ .mk-toggle-row .mk-toggle-google { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mk-only-google { display: none; }
+#mk-wallet-google:checked ~ .mk-gallery .mk-only-apple { display: none; }
+#mk-wallet-google:checked ~ .mk-gallery .mk-only-google { display: block; }
 .mk-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 64px 36px; align-items: start; }
 @media (max-width: 980px) { .mk-gallery { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 620px) { .mk-gallery { grid-template-columns: 1fr; max-width: 340px; margin: 0 auto; } }
