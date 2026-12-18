@@ -35,7 +35,7 @@ export function WalletCard({
       backFields={a.fields.backFields}
       colors={a.colors}
       logoSrc={a.logoSrc}
-      wideLogoSrc={null}
+      wideLogoSrc={a.wideLogoSrc}
       bannerSrc={a.bannerSrc}
       qrSrc={a.qrSrc}
       showBack={back}

@@ -39,6 +39,10 @@ export interface SampleShop {
   line: string;
   /** Leave the banner off, like a shop that never uploads one. */
   noBanner?: boolean;
+  /** Which stand in for the shop's banner photo to draw. */
+  banner?: "glow" | "stripes" | "weave";
+  /** Show a wide wordmark logo instead of the round logo where the wallet allows it (Google). */
+  wordmark?: boolean;
   details?: { address?: string; phone?: string; websiteUrl?: string; reviewUrl?: string; rewardTerms?: string };
 }
 
@@ -97,6 +101,7 @@ export const SHOPS: SampleShop[] = [
     color: "#14306b",
     glow: "#5b8def",
     glyph: "dumbbell",
+    banner: "stripes",
     style: "number",
     rewardTiers: [{ label: "Free month", pointsCost: 50 }],
     balance: 42,
@@ -110,13 +115,12 @@ export const SHOPS: SampleShop[] = [
     color: "#4a2340",
     glow: "#c98bb5",
     glyph: "bag",
-    style: "number",
-    rewardTiers: [
-      { label: "$15 off", pointsCost: 20 },
-      { label: "$40 off", pointsCost: 50 },
-    ],
-    balance: 14,
-    line: "Points on every visit, money off when they add up.",
+    banner: "weave",
+    wordmark: true,
+    style: "stamps",
+    rewardTiers: [{ label: "$15 off", pointsCost: 5 }],
+    balance: 3,
+    line: "Five visits, then $15 off the next one.",
   },
   {
     id: "florist",
@@ -145,21 +149,54 @@ function logoSrc(glyph: string, fg: string): string {
   );
 }
 
-/** Soft banner art in the shop's colors, standing in for a photo of the shop. */
-function bannerSrc(id: string, color: string, glow: string, glyph: string): string {
-  return svgDataUrl(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="1125" height="369" viewBox="0 0 1125 369">` +
-      `<defs>` +
-      `<radialGradient id="a-${id}" cx="0.82" cy="0.2" r="0.75"><stop offset="0" stop-color="${glow}" stop-opacity="0.9"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>` +
+/** Banner art in the shop's colors, standing in for a photo of the shop. */
+function bannerSrc(shop: SampleShop): string {
+  const { id, color, glow, glyph } = shop;
+  const W = 1125;
+  const H = 369;
+  let defs = "";
+  let layers = "";
+  if (shop.banner === "stripes") {
+    // Bold diagonal bands, like light across a gym floor.
+    defs +=
+      `<linearGradient id="s-${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${glow}" stop-opacity="0"/><stop offset="0.5" stop-color="${glow}" stop-opacity="0.55"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></linearGradient>`;
+    for (let i = 0; i < 6; i++) {
+      const x = -200 + i * 230;
+      layers += `<polygon points="${x},${H} ${x + 120},${H} ${x + 360},0 ${x + 240},0" fill="url(#s-${id})" opacity="${0.35 + (i % 3) * 0.2}"/>`;
+    }
+    layers += `<rect width="${W}" height="${H}" fill="url(#g-${id})"/>`;
+  } else if (shop.banner === "weave") {
+    // A fine woven texture, like fabric on a shop table.
+    defs +=
+      `<pattern id="w-${id}" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
+      `<path d="M0 7h28M0 21h28" stroke="${glow}" stroke-opacity="0.28" stroke-width="3"/>` +
+      `<path d="M7 0v28M21 0v28" stroke="${glow}" stroke-opacity="0.14" stroke-width="3"/>` +
+      `</pattern>`;
+    layers += `<rect width="${W}" height="${H}" fill="url(#w-${id})"/><rect width="${W}" height="${H}" fill="url(#g-${id})"/>`;
+  } else {
+    // Warm glows with a soft pattern of the shop's icon.
+    defs +=
       `<radialGradient id="b-${id}" cx="0.1" cy="1" r="0.7"><stop offset="0" stop-color="${glow}" stop-opacity="0.55"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>` +
       `<pattern id="p-${id}" width="132" height="132" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">` +
       `<g transform="translate(36 36) scale(2.5)" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[glyph]}</g>` +
-      `</pattern>` +
-      `</defs>` +
-      `<rect width="1125" height="369" fill="${color}"/>` +
-      `<rect width="1125" height="369" fill="url(#a-${id})"/>` +
-      `<rect width="1125" height="369" fill="url(#b-${id})"/>` +
-      `<rect width="1125" height="369" fill="url(#p-${id})"/>` +
+      `</pattern>`;
+    layers += `<rect width="${W}" height="${H}" fill="url(#g-${id})"/><rect width="${W}" height="${H}" fill="url(#b-${id})"/><rect width="${W}" height="${H}" fill="url(#p-${id})"/>`;
+  }
+  return svgDataUrl(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
+      `<defs><radialGradient id="g-${id}" cx="0.82" cy="0.2" r="0.75"><stop offset="0" stop-color="${glow}" stop-opacity="0.8"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>${defs}</defs>` +
+      `<rect width="${W}" height="${H}" fill="${color}"/>` +
+      layers +
+      `</svg>`,
+  );
+}
+
+/** A wide wordmark logo: the shop's name set in letter spaced capitals. */
+function wordmarkSrc(name: string, fg: string): string {
+  const text = name.toUpperCase().replace(/&/g, "&amp;");
+  return svgDataUrl(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="120" viewBox="0 0 720 120">` +
+      `<text x="0" y="80" fill="${fg}" font-family="Georgia, 'Times New Roman', serif" font-size="60" letter-spacing="10">${text}</text>` +
       `</svg>`,
   );
 }
@@ -172,6 +209,7 @@ export interface ShopCardProps {
     fields: ReturnType<typeof appleLayoutFields>;
     colors: ReturnType<typeof passColors>;
     logoSrc: string;
+    wideLogoSrc: string | null;
     bannerSrc: string | null;
     qrSrc: string | null;
   };
@@ -205,7 +243,8 @@ export async function shopCard(shop: SampleShop, opts: { balance?: number; banne
       fields: appleLayoutFields(layout, { value: " " }),
       colors,
       logoSrc: logoSrc(shop.glyph, colors.foregroundColor),
-      bannerSrc: opts.banner === false || shop.noBanner ? null : bannerSrc(shop.id, shop.color, shop.glow, shop.glyph),
+      wideLogoSrc: shop.wordmark ? wordmarkSrc(shop.name, colors.foregroundColor) : null,
+      bannerSrc: opts.banner === false || shop.noBanner ? null : bannerSrc(shop),
       qrSrc: await sampleQr(),
     },
   };
