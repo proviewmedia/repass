@@ -12,6 +12,9 @@ export default function LoginPage({
 }: {
   searchParams: { error?: string; redirectTo?: string };
 }) {
+  // Arriving from a Shopify install link: say why we're asking them to log in.
+  const finishingShopify = (searchParams.redirectTo || "").startsWith("/api/shopify/connect");
+
   return (
     <main className="auth-page">
       <div className="wrap auth-wrap">
@@ -19,7 +22,9 @@ export default function LoginPage({
           <CardHeader>
             <Brand href="/" />
             <CardTitle className="mt-3 text-2xl">Log in</CardTitle>
-            <CardDescription>Welcome back.</CardDescription>
+            <CardDescription>
+              {finishingShopify ? "Log in to Repass Connect to finish connecting your Shopify store." : "Welcome back."}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form action={signIn} className="flex flex-col gap-4">

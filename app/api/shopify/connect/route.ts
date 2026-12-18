@@ -6,10 +6,13 @@ import { buildAuthorizeUrl, normalizeShopDomain } from "@/lib/shopify";
 // Two ways in, both GET:
 // - The "Connect Shopify" form on the Connections page, with ?shop=<what the
 //   owner typed>.
-// - Shopify's App URL, when an owner installs or opens Repass from their
-//   Shopify admin; Shopify adds ?shop=<domain>&hmac=... itself.
+// - Shopify's App URL, when an owner opens the shop's install link (custom
+//   distribution) or opens Repass from their Shopify admin; Shopify adds
+//   ?shop=<domain>&hmac=... itself.
 // Either way the owner must be signed in to Repass, because the connection is
-// tied to their business through the signed OAuth state.
+// tied to their business through the signed OAuth state. A signed-out owner
+// logs in and comes straight back here with the shop kept, so the install
+// carries on to Shopify's permission screen.
 export async function GET(request: NextRequest) {
   const settingsPath = "/dashboard/settings/connections";
   const rawShop = request.nextUrl.searchParams.get("shop");
@@ -41,7 +44,9 @@ export async function GET(request: NextRequest) {
     .single();
 
   if (error || !business) {
-    return NextResponse.json({ error: "Business not found" }, { status: 404 });
+    // Signed in but hasn't set up their program yet. Setup comes first; the
+    // install link works again afterwards.
+    return NextResponse.redirect(new URL("/onboarding", request.url));
   }
 
   // Opened from the Shopify admin on a shop that's already connected: no need

@@ -77,6 +77,19 @@ orders choice).
    phone matches a Repass member. (An order made in the Shopify admin has
    `source_name` `shopify_draft_order`, not `pos`, so it won't award unless
    the owner turned on online orders.)
-6. For real shops: custom distribution covers one store per app, so pick
-   public distribution and submit the app for Shopify's review (it can be
-   unlisted). The protected customer data request is reviewed with it.
+6. For real shops, two ways, chosen once per app and permanent:
+   - Custom distribution: an install link for one store (or one Plus
+     organization). Each further shop needs its own app. No Shopify review.
+     Custom apps created after Nov 20, 2026 need an IP allowlist (Settings >
+     IP allowlist) before installing on a store outside the Partner org.
+   - Public distribution (listed or unlisted): any number of shops, but
+     Shopify reviews the app and paid plans for shops that come from Shopify
+     must be billed through Shopify.
+
+## Installing from a link
+
+Shopify sends the owner to the App URL (`/api/shopify/connect?shop=...&hmac=...`).
+Signed in to Repass: straight on to Shopify's permission screen, then back to
+Connections, connected. Signed out: the login page says they're finishing a
+Shopify connection, and after login they continue to the permission screen.
+Signed in with no program yet: sent to setup first; the link works again after.
