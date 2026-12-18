@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { Gift, Lock, MapPin, Palette, QrCode, ShieldCheck, Star, Stamp, Upload, Wallet, CheckCircle2 } from "lucide-react";
+import { Stamp, Wallet, CheckCircle2 } from "lucide-react";
 import { SiteFooter, SiteNav, arrow } from "@/components/marketing/SiteChrome";
 import { StructuredData, FAQ } from "@/components/structured-data";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CardGallery } from "@/components/marketing/CardGallery";
 import { WalletCard } from "@/components/marketing/WalletCard";
 import { shopById, shopCard } from "@/components/marketing/shops";
+import { FEATURES, FeatureTile, PricingTile } from "@/components/marketing/features";
 import "./site.css";
 
 /** A phone frame. Everything on its screen is passed in. */
@@ -64,19 +63,9 @@ function Chapter({
   );
 }
 
-function Offer({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
-  return (
-    <div className="mk-offer">
-      <span className="mk-offer-icon">{icon}</span>
-      <h3>{title}</h3>
-      <p>{children}</p>
-    </div>
-  );
-}
-
 export default async function Home() {
   const cafe = shopById("cafe");
-  const [gallery, firstVisit, nineStamps, rewardReady, consoleCard] = await Promise.all([
+  const [gallery, firstVisit, nineStamps, rewardReady, threeStamps] = await Promise.all([
     Promise.all(["cafe", "gym", "boutique"].map((id) => shopCard(shopById(id)))),
     shopCard(cafe, { balance: 1 }),
     shopCard(cafe, { balance: 9 }),
@@ -275,7 +264,7 @@ export default async function Home() {
                   <div className="mk-lock-notes">
                     <Notice shop={cafe.name} text="Your card now has 3 stamps" />
                     <div className="mk-lock-card">
-                      <WalletCard card={consoleCard} />
+                      <WalletCard card={threeStamps} />
                     </div>
                   </div>
                 </div>
@@ -329,200 +318,18 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ================= BEHIND THE COUNTER ================= */}
-      <section id="counter" className="mk-section">
+      {/* ================= PRODUCT ================= */}
+      <section id="product" className="mk-section">
         <div className="mk-wrap">
           <div className="mk-head">
             <p className="mk-kicker">Behind the counter</p>
-            <h2 className="mk-title">Calm on your side, too.</h2>
+            <h2 className="mk-title">Everything a regular needs, and nothing you have to babysit.</h2>
           </div>
-
-          <div className="mk-feats mk-feats--row">
-            <div className="mk-feat">
-              <div className="mk-feat-copy">
-                <h3>Make it yours.</h3>
-                <p>Your colors, logo, and banner, with a live preview. Cards already out there update too.</p>
-              </div>
-              <Card className="mk-feat-card">
-                <CardHeader>
-                  <CardTitle>Card design</CardTitle>
-                  <CardDescription>{cafe.name}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="mk-swatches" aria-hidden="true">
-                    {["#3b2418", "#14306b", "#3e5a48", "#8a2045", "#a8501b", "#17191d"].map((c, i) => (
-                      <i key={c} style={{ background: c }} className={i === 0 ? "on" : ""} />
-                    ))}
-                  </div>
-                  <div className="mk-console-card">
-                    <WalletCard card={consoleCard} />
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="mk-feat mk-feat--flip">
-              <div className="mk-feat-copy">
-                <h3>Know your regulars.</h3>
-                <p>Everyone who carries your card, with this week&apos;s totals. Look someone up or add a point by hand.</p>
-              </div>
-              <Card className="mk-feat-card">
-                <CardHeader>
-                  <CardTitle>Customers</CardTitle>
-                  <CardDescription>Everyone who carries your card.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="mk-dash-stats mk-regulars-stats">
-                    {[
-                      ["Customers", "214", "+12 this week"],
-                      ["Points given out", "1,480", "+96 this week"],
-                      ["Rewards earned", "63", "+5 this week"],
-                    ].map(([label, value, delta]) => (
-                      <div key={label} className="mk-dash-stat">
-                        <small>{label}</small>
-                        <b>{value}</b>
-                        <em>{delta}</em>
-                      </div>
-                    ))}
-                  </div>
-                  {[
-                    ["MR", "Maya R.", "maya@example.com", 9],
-                    ["DK", "Devon K.", "devon@example.com", 4],
-                  ].map(([initials, who, email, points]) => (
-                    <div key={who} className="mk-person">
-                      <span className="mk-avatar">{initials}</span>
-                      <span className="mk-person-name">
-                        <b>{who}</b>
-                        <span>{email}</span>
-                      </span>
-                      <span className="mk-person-pts">{points}</span>
-                      <span className="mk-pill">Add a point</span>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="mk-feat">
-              <div className="mk-feat-copy">
-                <h3>Let the register count.</h3>
-                <p>Connect Square, Clover, or Stripe once, and sales with a customer on them earn stamps on their own.</p>
-              </div>
-              <Card className="mk-feat-card">
-                <CardHeader>
-                  <CardTitle>Connections</CardTitle>
-                  <CardDescription>A sale with a customer on it earns a stamp.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {(
-                    [
-                      ["Square", true],
-                      ["Clover", false],
-                      ["Stripe", false],
-                    ] as const
-                  ).map(([name, on]) => (
-                    <div key={name} className="mk-connect-row">
-                      <b>{name}</b>
-                      <Badge variant={on ? "success" : "neutral"}>
-                        {on ? (
-                          <>
-                            <CheckCircle2 className="h-3.5 w-3.5" /> Connected
-                          </>
-                        ) : (
-                          "Connect"
-                        )}
-                      </Badge>
-                    </div>
-                  ))}
-                  <div className="mk-reward">
-                    <Gift className="h-4 w-4" />
-                    <b>Free latte</b>
-                    <span>10 stamps</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ================= WHAT YOU GET ================= */}
-      <section className="mk-section mk-section--grey">
-        <div className="mk-wrap">
-          <div className="mk-head">
-            <p className="mk-kicker">What comes with it</p>
-            <h2 className="mk-title">One card, and everything around it.</h2>
-          </div>
-          <div className="mk-offers">
-            <Offer icon={<Wallet className="h-5 w-5" />} title="Apple Wallet and Google Wallet">
-              One card for iPhone and Android, added with a tap. Nothing for your customers to download.
-            </Offer>
-            <Offer icon={<Palette className="h-5 w-5" />} title="Designed by you">
-              Your name, colors, logo, and banner, with a live preview as you go. Stamps up to 20, or points.
-            </Offer>
-            <Offer icon={<QrCode className="h-5 w-5" />} title="Codes for the counter">
-              A sign up code and a check in code for your counter. Works with no register connected at all.
-            </Offer>
-            <Offer icon={<MapPin className="h-5 w-5" />} title="Near the shop">
-              Add your address and the card can appear on their lock screen when they are close by.
-            </Offer>
-            <Offer icon={<Star className="h-5 w-5" />} title="Reviews, close at hand">
-              A review link on the back of every card, and a printable review poster for the counter.
-            </Offer>
-            <Offer icon={<Upload className="h-5 w-5" />} title="Bring your customers">
-              Already have customers in Square, Clover, or Stripe? Bring them in with one import.
-            </Offer>
-          </div>
-        </div>
-      </section>
-
-      {/* ================= TRUST AND PRICE ================= */}
-      <section id="pricing" className="mk-section">
-        <div className="mk-wrap">
-          <div className="mk-price-band">
-            <div>
-              <p className="mk-kicker">Pricing</p>
-              <h2 className="mk-title">$24.99 a month per location.</h2>
-              <p className="mk-body">
-                Your first month is free. Unlimited customers, no fees on your sales, and you can cancel from your
-                dashboard whenever you like.
-              </p>
-              <div className="mk-hero-cta">
-                <Link href="/pricing" className="mk-btn">
-                  See what is included {arrow}
-                </Link>
-              </div>
-            </div>
-            <ul className="mk-trust">
-              <li>
-                <ShieldCheck className="h-5 w-5" />
-                <span>
-                  <b>Payments handled by Stripe</b>
-                  <span>Your billing runs through Stripe&apos;s secure checkout.</span>
-                </span>
-              </li>
-              <li>
-                <Lock className="h-5 w-5" />
-                <span>
-                  <b>Never stores card numbers</b>
-                  <span>From your register it reads only the sale and the email or phone on it.</span>
-                </span>
-              </li>
-              <li>
-                <Wallet className="h-5 w-5" />
-                <span>
-                  <b>Apple Wallet and Google Wallet</b>
-                  <span>Real wallet cards, nothing for customers to download.</span>
-                </span>
-              </li>
-              <li>
-                <CheckCircle2 className="h-5 w-5" />
-                <span>
-                  <b>Cancel any time</b>
-                  <span>From the billing page, with no cancellation fee.</span>
-                </span>
-              </li>
-            </ul>
+          <div className="mk-tiles">
+            {FEATURES.map((f, i) => (
+              <FeatureTile key={f.slug} feature={f} big={i < 2} />
+            ))}
+            <PricingTile />
           </div>
         </div>
       </section>
