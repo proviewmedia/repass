@@ -1,8 +1,8 @@
 // The Apple card's own layout, modeled on Apple's store card: the points
 // balance large over the strip image (or stamp circles drawn into the strip),
 // the next reward and how far away it is underneath, and the shop's details
-// on the back. WalletWallet keeps using buildPassBody's layout unchanged; this
-// only adds the extra facts the Apple layout needs to the same spec.
+// on the back. This only adds the extra facts the Apple layout needs to the
+// spec buildPassBody makes.
 
 import { cheapestUnreachedTier, type PassBusinessInput, type PassCustomerInput } from "@/lib/wallet";
 

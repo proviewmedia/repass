@@ -117,7 +117,7 @@ export default function TermsContent() {
           <Section title="8. Third-party services">
             <p>
               Repass Connect relies on third-party services to operate, including Stripe (billing), Supabase (database and
-              authentication), WalletWallet (wallet pass generation), Resend (transactional email), Vercel
+              authentication), Apple and Google (Apple Wallet and Google Wallet cards), Resend (transactional email), Vercel
               (hosting), and, if you connect them, Square, Clover, and/or your own Stripe account. Your use of
               Repass Connect is also subject to those providers&apos; own terms where applicable. We are not responsible
               for outages or issues originating from a third-party provider outside our control.

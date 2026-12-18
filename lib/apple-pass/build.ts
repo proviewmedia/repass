@@ -1,7 +1,6 @@
-// Turns the pass spec Repass already builds for WalletWallet (see
-// buildPassBody in lib/wallet.ts) into a signed Apple .pkpass. Keeping one
-// spec for both providers means card design, points display and reward
-// banners stay identical whichever provider issued a customer's card.
+// Turns the pass spec Repass builds (see buildPassBody in lib/wallet.ts)
+// into a signed Apple .pkpass, so card design, points display and reward
+// banners come from one place.
 // Server-only.
 
 import { PKPass } from "passkit-generator";
@@ -35,7 +34,7 @@ export interface PassSpec {
   /**
    * Present on specs built for the in-house Apple card (lib/passes.ts). When
    * set, the card uses Apple's store card layout from lib/apple-pass/layout.ts
-   * instead of mirroring the WalletWallet fields. Passes stored before this
+   * instead of mirroring the plain buildPassBody fields. Passes stored before this
    * existed keep the old layout until their next update.
    */
   appleLayout?: AppleCardLayout;

@@ -3,8 +3,8 @@
 // safe (no Node builtins), because the Card design preview draws from these
 // same functions so the preview matches the signed pass.
 
-// Same hex values the dashboard shows for each WalletWallet preset
-// (app/onboarding/ColorPresetField.tsx), so a card looks the same in house.
+// Same hex values the dashboard shows for each color preset
+// (app/onboarding/ColorPresetField.tsx).
 export const PRESET_HEX: Record<string, string> = {
   dark: "#18181b",
   blue: "#1d4ed8",

@@ -1,6 +1,6 @@
 // Public download of a customer's Apple pass, linked from the hosted
-// /wallet/<serial> page. Serials are random UUIDs, so the link works like
-// WalletWallet's share link: whoever has it can add the card.
+// /wallet/<serial> page. Serials are random UUIDs, so the link works like a
+// share link: whoever has it can add the card.
 
 import { NextResponse } from "next/server";
 import { getAppleWalletConfig } from "@/lib/apple-pass/config";

@@ -1,14 +1,13 @@
 // Hosted "Add to Wallet" page for in-house Apple passes. This is the link
 // customers get by email and on the join success screen when a business uses
 // in-house Apple passes. iPhone and Mac get the Apple pass Repass signs;
-// Android gets the Google Wallet card: Repass's own when Google is in house
-// (see lib/google-wallet), otherwise the one WalletWallet issues.
+// Android gets Repass's own Google Wallet card (see lib/google-wallet).
 
 import { headers } from "next/headers";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { loadApplePass } from "@/lib/apple-pass/store";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { usesInHouseGooglePasses } from "@/lib/google-wallet/config";
+import { googleWalletConfigured } from "@/lib/google-wallet/config";
 import { googlePreviewSaveUrl } from "@/lib/google-wallet/cards";
 
 export const dynamic = "force-dynamic";
@@ -22,12 +21,10 @@ async function googleLinkFor(customerId: string | null): Promise<string | null> 
   if (!customerId) return null;
   const { data } = await createAdminClient()
     .from("customers")
-    .select("google_save_url, walletwallet_serial")
+    .select("google_save_url")
     .eq("id", customerId)
     .maybeSingle();
-  if (data?.google_save_url) return data.google_save_url;
-  if (data?.walletwallet_serial) return `https://api.walletwallet.dev/p/${encodeURIComponent(data.walletwallet_serial)}`;
-  return null;
+  return data?.google_save_url ?? null;
 }
 
 export default async function WalletPassPage({ params }: { params: { serial: string } }) {
@@ -59,7 +56,7 @@ export default async function WalletPassPage({ params }: { params: { serial: str
   // A shop's preview card has no customer; its Google twin is the shop's
   // Google preview card.
   const googleHref =
-    pass.is_preview && usesInHouseGooglePasses(pass.business_id)
+    pass.is_preview && googleWalletConfigured()
       ? googlePreviewSaveUrl(pass.business_id)
       : await googleLinkFor(pass.customer_id);
   const showApple = !isAndroid || !googleHref;

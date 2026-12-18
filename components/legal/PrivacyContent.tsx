@@ -17,7 +17,7 @@ export default function PrivacyContent() {
       <div className="flex flex-col gap-2 pb-6">
         <h1 className="text-[28px] font-bold tracking-tight">Privacy Notice</h1>
         <p className="text-[13.5px] text-muted-foreground">
-          Effective and last updated: September 28, 2026. This notice explains what CV Management Solutions, LLC,
+          Effective and last updated: December 18, 2026. This notice explains what CV Management Solutions, LLC,
           operator of Repass Connect (&ldquo;we,&rdquo; &ldquo;us&rdquo;), collects, how it&apos;s used, and how it&apos;s
           protected.
         </p>
@@ -68,7 +68,7 @@ export default function PrivacyContent() {
           <Section title="4. Where this information lives">
             <p>
               Customer and account data is stored in our database, hosted by Supabase. Depending on which features
-              you use, data also passes through: Stripe (billing), WalletWallet (wallet pass generation), Resend
+              you use, data also passes through: Stripe (billing), Apple and Google (Apple Wallet and Google Wallet cards), Resend
               (transactional email), Vercel (hosting), and, if connected, Square, Clover, and/or your own Stripe
               account. Each of these providers processes data only as needed to provide their part of the service
               to us.
