@@ -613,3 +613,6 @@
 .mk-plan-name { color: var(--mk-accent); }
 .mk-plan-amount b { font-weight: 650; color: var(--mk-ink); }
 .mk-plan-list svg { color: var(--mk-accent); }
+/* Totals row inside the Know your regulars card */
+.mk .mk-regulars-stats { margin-bottom: 14px; }
+.mk .mk-regulars-stats .mk-dash-stat b { font-size: 20px; }

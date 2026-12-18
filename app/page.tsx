@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Gift, Lock, MapPin, Palette, QrCode, ShieldCheck, Star, Stamp, Upload, Users, Wallet, CheckCircle2 } from "lucide-react";
+import { Gift, Lock, MapPin, Palette, QrCode, ShieldCheck, Star, Stamp, Upload, Wallet, CheckCircle2 } from "lucide-react";
 import { SiteFooter, SiteNav, arrow } from "@/components/marketing/SiteChrome";
 import { StructuredData, FAQ } from "@/components/structured-data";
 import { Badge } from "@/components/ui/badge";
@@ -374,7 +374,7 @@ export default async function Home() {
             <div className="mk-feat mk-feat--flip">
               <div className="mk-feat-copy">
                 <h3>Know your regulars.</h3>
-                <p>Everyone who carries your card, in one list. Look someone up, fix a detail, or add a point by hand.</p>
+                <p>Everyone who carries your card, in one list, with your totals and what changed this week. Look someone up, fix a detail, or add a point by hand.</p>
               </div>
               <Card className="mk-feat-card">
                 <CardHeader>
@@ -382,6 +382,19 @@ export default async function Home() {
                   <CardDescription>Everyone who carries your card.</CardDescription>
                 </CardHeader>
                 <CardContent>
+                  <div className="mk-dash-stats mk-regulars-stats">
+                    {[
+                      ["Customers", "214", "+12 this week"],
+                      ["Points given out", "1,480", "+96 this week"],
+                      ["Rewards earned", "63", "+5 this week"],
+                    ].map(([label, value, delta]) => (
+                      <div key={label} className="mk-dash-stat">
+                        <small>{label}</small>
+                        <b>{value}</b>
+                        <em>{delta}</em>
+                      </div>
+                    ))}
+                  </div>
                   {[
                     ["MR", "Maya R.", "maya@example.com", 9],
                     ["DK", "Devon K.", "devon@example.com", 4],
@@ -441,37 +454,6 @@ export default async function Home() {
               </Card>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* ================= THE NUMBERS ================= */}
-      <section id="numbers" className="mk-section mk-section--dark">
-        <div className="mk-wrap">
-          <div className="mk-head">
-            <p className="mk-kicker mk-kicker--dim">See how it is going</p>
-            <h2 className="mk-title">Your regulars, in numbers.</h2>
-            <p className="mk-body mk-body--dim">
-              Open the dashboard and see how many people carry your card, the points you have given out, and the rewards
-              they have earned, with what changed this week.
-            </p>
-          </div>
-          <div className="mk-numbers">
-            {(
-              [
-                [<Users key="u" className="h-5 w-5" />, "214", "+12 this week", "Customers"],
-                [<Stamp key="s" className="h-5 w-5" />, "1,480", "+96 this week", "Points given out"],
-                [<Gift key="g" className="h-5 w-5" />, "63", "+5 this week", "Rewards earned"],
-              ] as const
-            ).map(([icon, value, delta, label]) => (
-              <div key={label} className="mk-number">
-                <span className="mk-stat-icon">{icon}</span>
-                <b>{value}</b>
-                <em>{delta}</em>
-                <small>{label}</small>
-              </div>
-            ))}
-          </div>
-          <p className="mk-fine">Sample numbers for a made up café.</p>
         </div>
       </section>
 
