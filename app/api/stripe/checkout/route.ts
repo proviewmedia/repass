@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getStripe } from "@/lib/stripe";
+import { trialDays } from "@/lib/subscription";
 
 export async function GET(request: NextRequest) {
   const businessId = request.nextUrl.searchParams.get("businessId");
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
 
   const { data: business, error } = await supabase
     .from("businesses")
-    .select("id, name, stripe_customer_id, owner_user_id")
+    .select("id, name, stripe_customer_id, stripe_subscription_id, owner_user_id")
     .eq("id", businessId)
     .single();
 
@@ -42,10 +43,23 @@ export async function GET(request: NextRequest) {
     await supabase.from("businesses").update({ stripe_customer_id: customerId }).eq("id", business.id);
   }
 
+  // ?plan=year picks the yearly price when one is set up; anything else is
+  // the monthly plan.
+  const yearlyPrice = process.env.STRIPE_PRICE_ID_YEARLY;
+  const wantsYear = request.nextUrl.searchParams.get("plan") === "year";
+  const price = wantsYear && yearlyPrice ? yearlyPrice : process.env.STRIPE_PRICE_ID!;
+
+  // The free first month is for a shop's first subscription only. A shop
+  // that subscribed before (and maybe cancelled) pays from day one.
+  const freeDays = business.stripe_subscription_id ? 0 : trialDays();
+
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer: customerId,
-    line_items: [{ price: process.env.STRIPE_PRICE_ID!, quantity: 1 }],
+    line_items: [{ price, quantity: 1 }],
+    // Collect the card up front so the plan carries on after the free month.
+    payment_method_collection: "always",
+    ...(freeDays > 0 ? { subscription_data: { trial_period_days: freeDays, metadata: { businessId: business.id } } } : {}),
     success_url: `${appUrl}/dashboard?checkout=success`,
     cancel_url: `${appUrl}/dashboard?checkout=cancelled`,
     metadata: { businessId: business.id },

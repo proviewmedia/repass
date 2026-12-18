@@ -63,7 +63,7 @@ export async function createBusiness(formData: FormData) {
 
   // Setup is free: the owner designs the card and tries it on their own phone
   // first. The join link, QR codes and real customer cards unlock when they
-  // subscribe (Go live on the dashboard), as before gated on
-  // subscription_status = "active".
+  // subscribe (Go live on the dashboard), gated on isLive() in
+  // lib/subscription.ts, which also counts the free first month.
   redirect("/dashboard?welcome=1");
 }

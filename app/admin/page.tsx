@@ -1,4 +1,5 @@
 import { redirect, notFound } from "next/navigation";
+import { isLive } from "@/lib/subscription";
 import { Building2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -73,7 +74,7 @@ export default async function AdminPage() {
                         </a>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={b.subscription_status === "active" ? "success" : "warning"}>
+                        <Badge variant={isLive(b.subscription_status) ? "success" : "warning"}>
                           {b.subscription_status || "none"}
                         </Badge>
                       </TableCell>

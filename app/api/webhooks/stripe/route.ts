@@ -27,11 +27,20 @@ export async function POST(request: NextRequest) {
       const session = event.data.object as Stripe.Checkout.Session;
       const businessId = session.metadata?.businessId;
       if (businessId && session.subscription) {
+        // Store Stripe's own status: "trialing" during the free first month,
+        // "active" once paid. isLive() treats both as live.
+        const subscriptionId = String(session.subscription);
+        let status = "active";
+        try {
+          status = (await getStripe().subscriptions.retrieve(subscriptionId)).status;
+        } catch (err) {
+          console.error("Could not read subscription status; assuming active", err);
+        }
         await supabase
           .from("businesses")
           .update({
-            stripe_subscription_id: String(session.subscription),
-            subscription_status: "active",
+            stripe_subscription_id: subscriptionId,
+            subscription_status: status,
           })
           .eq("id", businessId);
 

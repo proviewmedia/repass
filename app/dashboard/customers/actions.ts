@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BUSINESS_BRANDING_COLUMNS } from "@/lib/wallet";
 import { provisionCustomerPass } from "@/lib/customer-provisioning";
 import { sendWalletLinkEmail } from "@/lib/resend";
+import { isLive } from "@/lib/subscription";
 
 export async function addCustomer(formData: FormData) {
   const firstName = String(formData.get("firstName") || "").trim();
@@ -43,7 +44,7 @@ export async function addCustomer(formData: FormData) {
 
   // Real customer cards start once the shop goes live (same rule as the join
   // page). Before that, Card design's "Preview on your phone" is the test card.
-  if (business!.subscription_status !== "active") {
+  if (!isLive(business!.subscription_status)) {
     redirect(
       `/dashboard/customers?error=${encodeURIComponent("Go live to add customers. Until then, preview your card from Card design.")}`,
     );

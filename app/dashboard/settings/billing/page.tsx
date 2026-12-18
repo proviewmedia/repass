@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { isLive } from "@/lib/subscription";
 
 function formatMoney(cents: number, currency: string): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
@@ -41,6 +42,7 @@ export default async function BillingPage() {
     .single();
 
   const stripeCustomerId = billingRow?.stripe_customer_id as string | null;
+  const hasYearly = Boolean(process.env.STRIPE_PRICE_ID_YEARLY);
   const stripeSubscriptionId = billingRow?.stripe_subscription_id as string | null;
 
   let planAmount: string | null = null;
@@ -95,10 +97,21 @@ export default async function BillingPage() {
                 <CardDescription className="mt-0.5">Go live to open your sign-up link and QR codes and start issuing cards to customers.</CardDescription>
               </div>
             </CardHeader>
-            <CardContent>
-              <Button asChild size="sm">
-                <a href={`/api/stripe/checkout?businessId=${business.id}`}>Go live, $49/mo</a>
-              </Button>
+            <CardContent className="flex flex-col gap-3">
+              <p className="text-[13.5px] text-muted-foreground">
+                Your first month is free. Then $24.99 a month{hasYearly ? ", or $249 a year" : ""}. Cancel before the
+                month ends and you aren&apos;t charged.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild size="sm">
+                  <a href={`/api/stripe/checkout?businessId=${business.id}`}>Go live, monthly</a>
+                </Button>
+                {hasYearly && (
+                  <Button asChild size="sm" variant="ghost" className="rounded-full">
+                    <a href={`/api/stripe/checkout?businessId=${business.id}&plan=year`}>Go live, yearly</a>
+                  </Button>
+                )}
+              </div>
             </CardContent>
           </Card>
         ) : (
@@ -116,7 +129,7 @@ export default async function BillingPage() {
                   </CardDescription>
                 </div>
               </div>
-              <Badge variant={business.subscription_status === "active" ? "success" : "warning"} className="shrink-0">
+              <Badge variant={isLive(business.subscription_status) ? "success" : "warning"} className="shrink-0">
                 {formatSubscriptionStatus(business.subscription_status)}
               </Badge>
             </CardHeader>

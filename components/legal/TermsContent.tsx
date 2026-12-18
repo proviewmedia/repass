@@ -17,7 +17,7 @@ export default function TermsContent() {
       <div className="flex flex-col gap-2 pb-6">
         <h1 className="text-[28px] font-bold tracking-tight">Terms of Service</h1>
         <p className="text-[13.5px] text-muted-foreground">
-          Effective and last updated: September 28, 2026. This agreement is between you (a business owner operating
+          Effective and last updated: December 18, 2026. This agreement is between you (a business owner operating
           a loyalty program) and CV Management Solutions, LLC (&ldquo;CV Management Solutions,&rdquo;
           &ldquo;Repass Connect,&rdquo; &ldquo;we,&rdquo; &ldquo;us&rdquo;), the operator of Repass Connect.
         </p>
@@ -58,9 +58,10 @@ export default function TermsContent() {
 
           <Section title="4. Subscription, billing, and cancellation">
             <p>
-              Repass Connect is billed at $49/month on a recurring basis, processed by our payment processor, Stripe. By
-              subscribing, you authorize us to charge your payment method on file each billing period until you
-              cancel. You can cancel at any time from the Billing page in your dashboard; cancellation takes effect
+              Repass Connect is billed per location at $24.99/month, or $249/year, on a recurring basis, processed by
+              our payment processor, Stripe. A location&apos;s first subscription starts with a free first month; if you
+              cancel before it ends, you are not charged. By subscribing, you authorize us to charge your payment
+              method on file when the free month ends and each billing period after that until you cancel. You can cancel at any time from the Billing page in your dashboard; cancellation takes effect
               at the end of your current billing period, and we do not provide partial-period refunds except where
               required by law or at our discretion.
             </p>

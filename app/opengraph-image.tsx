@@ -74,7 +74,7 @@ export default async function Image() {
           <span style={{ color: "#2e2e3d" }}>/</span>
           <span>{"Square, Clover, and Stripe"}</span>
           <span style={{ color: "#2e2e3d" }}>/</span>
-          <span>$49 a month</span>
+          <span>First month free</span>
         </div>
       </div>
     ),

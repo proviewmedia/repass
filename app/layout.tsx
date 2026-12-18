@@ -14,7 +14,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://repassconnect.com";
 
 const TITLE = "Repass Connect: Wallet loyalty and membership programs for local businesses";
 const DESCRIPTION =
-  "Digital loyalty cards that live in Apple Wallet and Google Wallet. No app for your customers to download. Connects to Square, Clover, and Stripe so points add themselves. $49 a month, no transaction fees.";
+  "Digital loyalty cards that live in Apple Wallet and Google Wallet. No app for your customers to download. Connects to Square, Clover, and Stripe so points add themselves. $24.99 a month per location, first month free, no transaction fees.";
 
 export const metadata: Metadata = {
   // Required for Next.js to resolve the relative URLs below into absolute
