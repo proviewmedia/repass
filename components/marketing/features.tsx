@@ -5,9 +5,10 @@ import { WalletCard } from "./WalletCard";
 import { shopById, shopCard } from "./shops";
 import { arrow } from "./SiteChrome";
 
-// The product pages, Stripe style: a tile on the home page for each one, and
-// a short page of its own behind it. Every line here is something the product
-// does today, so check the code before adding one.
+// The product tiles, Stripe style: a tile on the home page for each one, and a
+// short sheet behind it that opens as a modal (public/mk-modals.js). Every
+// line here is something the product does today, so check the code before
+// adding one.
 
 export type FeatureSlug = "wallet-cards" | "register" | "customers" | "rewards";
 
@@ -18,10 +19,9 @@ export type Feature = {
   /** The tile's bold lead and the line after it. */
   tileTitle: string;
   tileLine: string;
-  /** The detail page. */
+  /** The modal. */
   headline: string;
   lede: string;
-  description: string;
   points: { title: string; text: string }[];
 };
 
@@ -33,8 +33,6 @@ export const FEATURES: Feature[] = [
     tileLine: "Your loyalty card in Apple Wallet and Google Wallet, designed by you in minutes.",
     headline: "A loyalty card that lives in their phone.",
     lede: "Customers add your card to Apple Wallet or Google Wallet with one tap. Nothing to download, and nothing to lose.",
-    description:
-      "Apple Wallet and Google Wallet loyalty cards with your colors, logo, and reward. Nothing for customers to download.",
     points: [
       {
         title: "Designed by you",
@@ -61,8 +59,6 @@ export const FEATURES: Feature[] = [
     tileLine: "Connect Square, Clover, or Stripe once. Sales with a customer on them earn points on their own.",
     headline: "Let the register do the counting.",
     lede: "Connect Square, Clover, or Stripe once. When a sale has a known customer on it, the point lands on their card, and nobody behind the counter lifts a finger.",
-    description:
-      "Connect Square, Clover, or Stripe and every sale with a known customer on it adds a point to their wallet card.",
     points: [
       {
         title: "The register you already have",
@@ -89,7 +85,6 @@ export const FEATURES: Feature[] = [
     tileLine: "Everyone who carries your card, with this week's totals.",
     headline: "Know who keeps coming back.",
     lede: "See everyone who carries your card, where their points stand, and how the week is going.",
-    description: "See everyone who carries your loyalty card, their points, and this week's totals.",
     points: [
       {
         title: "This week at a glance",
@@ -116,7 +111,6 @@ export const FEATURES: Feature[] = [
     tileLine: "Up to 20 stamps or a points count, with rewards they can see coming.",
     headline: "Rewards they can see coming.",
     lede: "Pick stamps or points, set what they earn, and let their phone tell them when it is ready.",
-    description: "Stamps or points on an Apple Wallet or Google Wallet card, with rewards your regulars can see coming.",
     points: [
       {
         title: "Stamps or points",
@@ -138,11 +132,7 @@ export const FEATURES: Feature[] = [
   },
 ];
 
-export function featureBySlug(slug: string) {
-  return FEATURES.find((f) => f.slug === slug);
-}
-
-/** The picture at the top of a tile, and the larger one on each page. */
+/** The picture at the top of a tile, and the larger one in its modal. */
 export async function FeatureVisual({ slug, size = "tile" }: { slug: FeatureSlug; size?: "tile" | "page" }) {
   const cafe = shopById("cafe");
   const cls = `mk-fv mk-fv--${slug} mk-fv--${size}`;
@@ -271,22 +261,75 @@ export async function FeatureVisual({ slug, size = "tile" }: { slug: FeatureSlug
   );
 }
 
-/** One Stripe style tile: a picture on a soft ground, a bold lead, one line, and a link. */
+/** One Stripe style tile: a picture on a soft ground, a bold lead, one line, and a Learn more. It opens the feature's modal. */
 export function FeatureTile({ feature, big }: { feature: Feature; big?: boolean }) {
+  // The whole tile is clickable: the Learn more button stretches over it.
   return (
-    <Link href={`/features/${feature.slug}`} className={`mk-tile${big ? " mk-tile--big" : ""}`}>
+    <div className={`mk-tile${big ? " mk-tile--big" : ""}`}>
       <div className="mk-tile-art">
         <FeatureVisual slug={feature.slug} />
       </div>
       <div className="mk-tile-copy">
-        <p>
+        <p className="mk-tile-text">
           <b>{feature.tileTitle}</b> {feature.tileLine}
         </p>
-        <span className="mk-tile-more">
+        <button
+          type="button"
+          className="mk-tile-more mk-tile-hit"
+          data-modal={feature.slug}
+          aria-haspopup="dialog"
+          aria-controls={`mk-modal-${feature.slug}`}
+          aria-label={`Learn more about ${feature.name}`}
+        >
           Learn more {arrow}
-        </span>
+        </button>
       </div>
-    </Link>
+    </div>
+  );
+}
+
+/** The sheet behind a tile: a native dialog, opened and closed by public/mk-modals.js. */
+export function FeatureModal({ feature }: { feature: Feature }) {
+  const titleId = `mk-modal-${feature.slug}-title`;
+  return (
+    <dialog id={`mk-modal-${feature.slug}`} className="mk-modal" aria-labelledby={titleId}>
+      <div className="mk-modal-sheet">
+        <div className="mk-modal-grab" aria-hidden="true" />
+        <button type="button" className="mk-modal-close" data-modal-close aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+        <div className="mk-modal-top">
+          <div className="mk-modal-copy">
+            <p className="mk-kicker">{feature.name}</p>
+            <h2 id={titleId} className="mk-modal-title">
+              {feature.headline}
+            </h2>
+            <p className="mk-modal-lede">{feature.lede}</p>
+          </div>
+          <div className="mk-modal-art">
+            <FeatureVisual slug={feature.slug} size="page" />
+          </div>
+        </div>
+        <div className="mk-modal-points">
+          {feature.points.map((p) => (
+            <div key={p.title} className="mk-fpoint">
+              <h3>{p.title}</h3>
+              <p>{p.text}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mk-modal-cta">
+          <Link href="/signup" className="mk-btn">
+            Start your free month {arrow}
+          </Link>
+          <Link href="/pricing" className="mk-link">
+            See pricing {arrow}
+          </Link>
+        </div>
+      </div>
+    </dialog>
   );
 }
 
@@ -304,7 +347,7 @@ export function PricingTile() {
         </div>
       </div>
       <div className="mk-tile-copy">
-        <p>
+        <p className="mk-tile-text">
           <b>One simple plan.</b> Unlimited customers, no fees on your sales, cancel any time.
         </p>
         <span className="mk-tile-more">

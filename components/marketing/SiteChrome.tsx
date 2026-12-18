@@ -41,11 +41,10 @@ export function SiteFooter() {
           </div>
           <div className="mk-foot-cols">
             <div>
-              <h4>Product</h4>
-              <Link href="/features/wallet-cards">Wallet cards</Link>
-              <Link href="/features/register">Register connections</Link>
-              <Link href="/features/customers">Customers</Link>
-              <Link href="/features/rewards">Rewards</Link>
+              <h4>Repass</h4>
+              <a href="/#how">How it works</a>
+              <a href="/#cards">Cards</a>
+              <a href="/#product">Product</a>
               <Link href="/pricing">Pricing</Link>
             </div>
             <div>

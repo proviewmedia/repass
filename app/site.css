@@ -663,13 +663,13 @@
 .mk .mk-gallery-card { flex: 1; }
 
 /* =====================================================================
-   Product tiles (home) and product pages, Stripe style: white tiles on a
+   Product tiles (home) and their modals, Stripe style: white tiles on a
    hairline border, a cropped product picture on a soft tinted ground, a
    bold lead with one line after it, and a Learn more link.
    ===================================================================== */
 .mk-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
 .mk .mk-tile {
-  grid-column: span 2; display: flex; flex-direction: column; min-width: 0;
+  position: relative; grid-column: span 2; display: flex; flex-direction: column; min-width: 0; cursor: pointer;
   background: #fff; border: 1px solid var(--mk-line); border-radius: 16px; overflow: hidden; color: inherit;
   transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s;
 }
@@ -686,21 +686,21 @@
 .mk-tile-copy { padding: 22px 24px 24px; display: flex; flex-direction: column; flex: 1; }
 .mk-tile-copy p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--mk-soft); letter-spacing: -0.01em; }
 .mk-tile-copy p b { color: var(--mk-ink); font-weight: 600; }
-.mk-tile-more { margin-top: auto; padding-top: 16px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--mk-accent); }
+.mk-tile-more { margin-top: auto; padding-top: 16px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--mk-accent); align-self: flex-start; }
+.mk-tile-hit { background: none; border: 0; padding-left: 0; padding-right: 0; padding-bottom: 0; font-family: inherit; cursor: pointer; }
+.mk-tile-hit::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+.mk-tile-hit:focus-visible { outline: none; }
+.mk-tile:has(.mk-tile-hit:focus-visible) { outline: 2px solid var(--mk-accent); outline-offset: 2px; }
 .mk-tile-more svg { transition: transform .2s var(--ease); }
 .mk-tile:hover .mk-tile-more svg { transform: translateX(3px); }
-.mk-tiles--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.mk .mk-tiles--three .mk-tile { grid-column: auto; }
 @media (max-width: 900px) {
   .mk-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mk .mk-tile, .mk .mk-tile--big { grid-column: span 1; }
   .mk .mk-tile--price { grid-column: span 2; }
-  .mk-tiles--three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mk .mk-tiles--three .mk-tile:last-child { grid-column: span 2; }
 }
 @media (max-width: 620px) {
-  .mk-tiles, .mk-tiles--three { grid-template-columns: 1fr; gap: 12px; }
-  .mk .mk-tile, .mk .mk-tile--big, .mk .mk-tile--price, .mk .mk-tiles--three .mk-tile:last-child { grid-column: auto; }
+  .mk-tiles { grid-template-columns: 1fr; gap: 12px; }
+  .mk .mk-tile, .mk .mk-tile--big, .mk .mk-tile--price { grid-column: auto; }
   .mk-tile-art, .mk-tile--big .mk-tile-art { height: 220px; }
   .mk-tile-copy { padding: 18px 20px 20px; }
   .mk-tile-copy p { font-size: 15.5px; }
@@ -747,7 +747,7 @@
   .mk-fv-chip { top: 170px; }
 }
 
-/* The same pictures on a product page: whole, not cropped */
+/* The same pictures in a modal: whole, not cropped */
 .mk-fv--page { position: relative; inset: auto; padding: 0; min-height: 420px; align-items: center; }
 .mk-fv--page .mk-fv-card { width: 260px; }
 .mk-fv--page .mk-fv-pair { width: 400px; height: 440px; }
@@ -757,30 +757,80 @@
 .mk-fv--page .mk-fv-chip { position: relative; left: auto; top: auto; transform: none; margin-top: -14px; align-self: center; margin-left: -140px; }
 .mk-fv--page .mk-fv-stack { width: 280px; }
 
-/* Product page */
-.mk .mk-fhero { padding: 80px 0 72px; }
-.mk .mk-fhero .mk-fhero-title { max-width: 13ch; font-size: clamp(40px, 5.2vw, 64px); }
-.mk-fhero-art { display: flex; justify-content: center; min-width: 0; }
-.mk .mk-fpoints-section { padding: 72px 0 96px; }
-.mk-fpoints { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
-.mk-fpoint { border-top: 1px solid var(--mk-line); padding-top: 20px; }
-.mk-fpoint h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; color: var(--mk-ink); margin: 0 0 8px; }
-.mk-fpoint p { font-size: 15.5px; line-height: 1.55; color: var(--mk-soft); margin: 0; }
-.mk .mk-fmore { padding: 96px 0; }
-.mk .mk-fmore .mk-head { margin-bottom: 40px; }
-@media (max-width: 980px) {
-  .mk .mk-fhero { padding: 56px 0 48px; }
-  .mk-fpoints { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+/* Points list, shared by the modals */
+.mk-fpoint { border-top: 1px solid var(--mk-line); padding-top: 18px; }
+.mk-fpoint h3 { font-size: 16.5px; font-weight: 600; letter-spacing: -0.015em; color: var(--mk-ink); margin: 0 0 6px; }
+.mk-fpoint p { font-size: 15px; line-height: 1.55; color: var(--mk-soft); margin: 0; }
+
+/* ---------- Product modals: a centered card on desktop, a bottom sheet on phones ---------- */
+html.mk-modal-open { overflow: hidden; }
+.mk-modal {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 32px; border: 0; background: transparent; color: var(--mk-ink);
+  display: none; align-items: center; justify-content: center;
 }
-@media (max-width: 620px) {
-  .mk .mk-fpoints-section { padding: 48px 0 64px; }
-  .mk-fpoints { grid-template-columns: 1fr; gap: 20px; }
-  .mk .mk-fmore { padding: 64px 0; }
-  .mk-fv--page { min-height: 0; }
-  .mk-fv--page .mk-fv-pair { width: 300px; height: 360px; }
-  .mk-fv--page .mk-fv-card { width: 210px; }
-  .mk-fv--page .mk-fv-panel { width: 100%; max-width: 360px; }
-  .mk-fv--page .mk-fv-chip { margin-left: 0; }
+.mk-modal[open] { display: flex; }
+.mk-modal::backdrop { background: #0b1a3366; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.mk-modal[open]::backdrop { animation: mk-fade .2s ease-out; }
+.mk-modal-sheet {
+  position: relative; width: 100%; max-width: 920px; max-height: calc(100vh - 64px); overflow-y: auto; overscroll-behavior: contain;
+  background: #fff; border-radius: 20px; padding: 44px 48px 40px;
+  box-shadow: 0 40px 100px -30px #0b1a3380, 0 0 0 1px #0b1a3314;
+  transition: transform .25s var(--ease);
+}
+.mk-modal[open] .mk-modal-sheet { animation: mk-rise .28s var(--ease); }
+@keyframes mk-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mk-rise { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mk-modal[open] .mk-modal-sheet, .mk-modal[open]::backdrop { animation: none; }
+}
+.mk-modal-grab { display: none; }
+.mk-modal-close {
+  position: absolute; top: 16px; right: 16px; z-index: 2; width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--mk-grey); color: var(--mk-ink); border: 0; cursor: pointer;
+  transition: background .15s;
+}
+.mk-modal-close:hover { background: #e9edf3; }
+.mk-modal-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+.mk-modal .mk-kicker { margin-bottom: 10px; }
+.mk .mk-modal-title, .mk-modal-title { font-size: clamp(28px, 3.2vw, 38px); line-height: 1.1; letter-spacing: -0.035em; font-weight: 650; margin: 0; color: var(--mk-ink); }
+.mk-modal-lede { font-size: 17px; line-height: 1.55; color: var(--mk-soft); margin: 14px 0 0; }
+.mk-modal-art {
+  min-width: 0; border-radius: 16px; overflow: hidden; display: flex; justify-content: center; padding: 28px 16px;
+  background:
+    radial-gradient(60% 80% at 85% 10%, #c7d2fe80 0%, transparent 70%),
+    radial-gradient(50% 70% at 10% 100%, #bae6fd70 0%, transparent 70%),
+    var(--mk-grey);
+}
+.mk-modal-art .mk-fv--page { min-height: 0; }
+.mk-modal-art .mk-fv--page .mk-fv-pair { width: 330px; height: 360px; }
+.mk-modal-art .mk-fv--page .mk-fv-card { width: 220px; }
+.mk-modal-art .mk-fv--page .mk-fv-card--front { top: 50px; }
+.mk-modal-art .mk-fv--page .mk-fv-panel { width: 100%; max-width: 360px; }
+.mk-modal-art .mk-fv--page .mk-fv-stack { width: 240px; }
+.mk-modal-points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; margin-top: 36px; }
+.mk-modal-cta { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-top: 32px; }
+
+@media (max-width: 760px) {
+  .mk-modal { padding: 0; align-items: flex-end; }
+  .mk-modal-sheet {
+    max-width: none; max-height: 92vh; max-height: 92dvh; border-radius: 20px 20px 0 0;
+    padding: 28px 22px calc(28px + env(safe-area-inset-bottom));
+  }
+  .mk-modal[open] .mk-modal-sheet { animation: mk-sheet .3s var(--ease); }
+  @keyframes mk-sheet { from { transform: translateY(100%); } to { transform: none; } }
+  .mk-modal-grab { display: block; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 40px; height: 5px; border-radius: 999px; background: #d5dbe4; }
+  .mk-modal-close { top: 14px; right: 14px; width: 34px; height: 34px; }
+  .mk-modal-top { grid-template-columns: 1fr; gap: 22px; }
+  .mk-modal-copy { padding-right: 36px; }
+  .mk .mk-modal-title, .mk-modal-title { font-size: 27px; }
+  .mk-modal-lede { font-size: 16px; }
+  .mk-modal-art { padding: 22px 12px; }
+  .mk-modal-art .mk-fv--page .mk-fv-pair { width: 290px; height: 320px; }
+  .mk-modal-art .mk-fv--page .mk-fv-card { width: 196px; }
+  .mk-modal-art .mk-fv--page .mk-fv-chip { margin-left: 0; }
+  .mk-modal-points { grid-template-columns: 1fr; gap: 18px; margin-top: 26px; }
+  .mk-modal-cta { margin-top: 26px; }
 }
 
 /* Home: the tiles section replaces the old counter and offers sections */

@@ -1,11 +1,12 @@
 import Link from "next/link";
+import Script from "next/script";
 import { Stamp, Wallet, CheckCircle2 } from "lucide-react";
 import { SiteFooter, SiteNav, arrow } from "@/components/marketing/SiteChrome";
 import { StructuredData, FAQ } from "@/components/structured-data";
 import { CardGallery } from "@/components/marketing/CardGallery";
 import { WalletCard } from "@/components/marketing/WalletCard";
 import { shopById, shopCard } from "@/components/marketing/shops";
-import { FEATURES, FeatureTile, PricingTile } from "@/components/marketing/features";
+import { FEATURES, FeatureModal, FeatureTile, PricingTile } from "@/components/marketing/features";
 import "./site.css";
 
 /** A phone frame. Everything on its screen is passed in. */
@@ -371,6 +372,12 @@ export default async function Home() {
       </section>
 
       <SiteFooter />
+
+      {/* The sheets behind the product tiles, opened by public/mk-modals.js */}
+      {FEATURES.map((f) => (
+        <FeatureModal key={f.slug} feature={f} />
+      ))}
+      <Script src="/mk-modals.js" strategy="afterInteractive" />
     </div>
   );
 }
