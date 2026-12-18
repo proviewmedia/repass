@@ -836,3 +836,117 @@ html.mk-modal-open { overflow: hidden; }
 /* Home: the tiles section replaces the old counter and offers sections */
 .mk #product .mk-head { margin-bottom: 44px; }
 .mk #product .mk-title { max-width: 20ch; }
+
+/* =====================================================================
+   v3: one tile system for the whole home page. A calm hero with one
+   phone, then every section in the same white tiles as the product grid.
+   ===================================================================== */
+.mk .mk-section.mk-v3 { padding: 96px 0; }
+.mk .mk-v3 .mk-head { margin-bottom: 40px; }
+@media (max-width: 640px) {
+  .mk .mk-section.mk-v3 { padding: 64px 0; }
+  .mk .mk-v3 .mk-head { margin-bottom: 28px; }
+}
+
+/* Hero: headline, one line, two buttons, the price, and one phone */
+.mk-hero3 { position: relative; overflow: hidden; background: #fff; padding: 72px 0 64px; }
+.mk-hero3-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 48px; align-items: center; }
+.mk .mk-hero3 .mk-display { max-width: 12ch; margin: 0; }
+.mk-hero3 .mk-lede { margin: 22px 0 0; max-width: 34ch; }
+.mk-hero3 .mk-hero-note { margin-top: 16px; font-size: 14px; color: var(--mk-faint); }
+.mk-hero3-art { display: flex; justify-content: center; min-width: 0; }
+.mk-hero3-art .mk-phone { zoom: .88; }
+@media (max-width: 900px) {
+  .mk-hero3 { padding: 48px 0 40px; }
+  .mk-hero3-grid { grid-template-columns: 1fr; gap: 40px; }
+  .mk-hero3-art .mk-phone { zoom: .78; }
+}
+
+/* Tiles that don't open anything */
+.mk-tiles--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mk .mk-tiles--3 > .mk-tile { grid-column: auto; }
+.mk-steps3 { list-style: none; margin: 0; padding: 0; }
+.mk .mk-tile--static { cursor: default; }
+.mk .mk-tile--static:hover { transform: none; box-shadow: none; border-color: var(--mk-line); }
+.mk-tile-copy .mk-step-n { display: block; font-size: 13px; font-weight: 600; color: var(--mk-accent); margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+
+/* How it works: a small piece of the dashboard in each tile */
+.mk-tile-art--short { height: 170px; display: flex; align-items: center; justify-content: center; }
+.mk-mini {
+  width: 250px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  background: #fff; border-radius: 12px; padding: 14px 16px; box-shadow: 0 18px 40px -24px #0b1a3366, 0 0 0 1px #0b1a330f;
+}
+.mk-mini--row { flex-direction: row; align-items: center; gap: 14px; }
+.mk-mini-head { font-size: 12.5px; font-weight: 600; color: var(--mk-soft); }
+.mk-mini .mk-swatches i { width: 24px; height: 24px; }
+.mk-mini .mk-connect-row { width: 100%; }
+.mk-mini-qr { width: 56px; height: 56px; flex: none; border-radius: 10px; display: grid; place-items: center; background: var(--mk-grey); color: var(--mk-ink); }
+.mk-mini-stack { display: flex; flex-direction: column; min-width: 0; }
+.mk-mini-stack b { font-size: 14.5px; font-weight: 600; color: var(--mk-ink); }
+.mk-mini-stack span { font-size: 12.5px; color: var(--mk-soft); }
+
+/* Maya's story: the phone, cropped by the tile */
+.mk-tile-art--phone { height: 330px; display: flex; justify-content: center; padding-top: 26px; }
+.mk-tile-art--phone .mk-phone { zoom: .62; box-shadow: 0 40px 70px -40px #0b1a3380, 0 0 0 1px #0000001f; }
+
+@media (max-width: 900px) {
+  .mk-tiles--3 { grid-template-columns: 1fr; }
+  .mk .mk-tiles--3 > .mk-tile { grid-column: auto; }
+  .mk-steps3 { gap: 12px; }
+  .mk-tile-art--short { height: 140px; }
+  /* The story swipes sideways on phones, so it stays short */
+  .mk .mk-story3 {
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px;
+    margin: 0 -24px; padding: 0 24px 6px; scrollbar-width: none;
+  }
+  .mk .mk-story3::-webkit-scrollbar { display: none; }
+  .mk .mk-story3 > .mk-tile { flex: 0 0 min(80%, 340px); scroll-snap-align: start; }
+  .mk-tile-art--phone { height: 300px; }
+}
+
+/* Card row: each sample card in a tile, switch and content unchanged */
+.mk .mk-v3 .mk-toggle-row { margin: -12px 0 28px; }
+.mk .mk-v3 .mk-gallery { gap: 16px; }
+.mk .mk-v3 .mk-gallery-item {
+  gap: 0; background: #fff; border: 1px solid var(--mk-line); border-radius: 16px; overflow: hidden;
+}
+.mk .mk-v3 .mk-gallery-card {
+  padding: 32px 28px; border-bottom: 1px solid var(--mk-line);
+  background:
+    radial-gradient(60% 80% at 85% 10%, #c7d2fe80 0%, transparent 70%),
+    radial-gradient(50% 70% at 10% 100%, #bae6fd70 0%, transparent 70%),
+    var(--mk-grey);
+}
+.mk .mk-v3 .mk-gallery-item:hover .mk-gallery-card { transform: none; }
+.mk .mk-v3 .mk-gallery-item figcaption { padding: 18px 22px 22px; text-align: left; }
+.mk .mk-v3 .mk-fine { margin-top: 20px; }
+@media (max-width: 620px) {
+  .mk .mk-v3 .mk-gallery-card { padding: 24px 20px; }
+}
+
+/* Questions: one tile with hairline rows */
+.mk .mk-v3 .mk-faq { background: #fff; border: 1px solid var(--mk-line); border-radius: 16px; padding: 4px 24px; }
+.mk .mk-v3 .mk-faq-item:first-child { border-top: 0; }
+.mk .mk-v3 .mk-faq-item:last-child { border-bottom: 0; }
+@media (max-width: 620px) { .mk .mk-v3 .mk-faq { padding: 2px 18px; } }
+
+/* Closing: a navy tile instead of a full band */
+.mk-cta-section { background: #fff; padding: 0 0 96px; }
+.mk-cta-card {
+  position: relative; overflow: hidden; border-radius: 20px; background: var(--mk-navy); color: #fff;
+  padding: 52px 56px; display: flex; align-items: center; justify-content: space-between; gap: 28px; flex-wrap: wrap;
+}
+.mk-cta-glow {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(45% 90% at 100% 0%, #6366f1aa 0%, transparent 70%),
+    radial-gradient(35% 80% at 80% 110%, #0ea5e980 0%, transparent 70%);
+}
+.mk-cta-copy, .mk-cta-card .mk-btn { position: relative; }
+.mk-cta-copy h2 { font-size: clamp(26px, 3vw, 36px); font-weight: 650; letter-spacing: -0.03em; line-height: 1.15; margin: 0; color: #fff; }
+.mk-cta-copy h2 span { color: #9aa8bf; }
+.mk-cta-copy p { font-size: 14px; color: #9aa8bf; margin: 14px 0 0; }
+@media (max-width: 640px) {
+  .mk-cta-section { padding-bottom: 64px; }
+  .mk-cta-card { padding: 36px 24px; border-radius: 16px; }
+}

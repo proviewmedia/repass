@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Script from "next/script";
-import { Stamp, Wallet, CheckCircle2 } from "lucide-react";
+import { QrCode, Wallet, CheckCircle2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { SiteFooter, SiteNav, arrow } from "@/components/marketing/SiteChrome";
 import { StructuredData, FAQ } from "@/components/structured-data";
 import { CardGallery } from "@/components/marketing/CardGallery";
@@ -39,27 +40,17 @@ function Notice({ shop, text, when = "now" }: { shop: string; text: string; when
   );
 }
 
-function Chapter({
-  n,
-  title,
-  children,
-  art,
-  flip,
-}: {
-  n: string;
-  title: string;
-  children: React.ReactNode;
-  art: React.ReactNode;
-  flip?: boolean;
-}) {
+/** One step of Maya's story, as a tile: the phone, cropped by the tile, over the words. */
+function StoryTile({ n, title, text, children }: { n: string; title: string; text: string; children: React.ReactNode }) {
   return (
-    <div className={`mk-chapter${flip ? " mk-chapter--flip" : ""}`}>
-      <div className="mk-chapter-copy">
-        <span className="mk-chapter-n">{n}</span>
-        <h3>{title}</h3>
-        {children}
+    <div className="mk-tile mk-tile--static mk-story-tile">
+      <div className="mk-tile-art mk-tile-art--phone">{children}</div>
+      <div className="mk-tile-copy">
+        <span className="mk-step-n">{n}</span>
+        <p className="mk-tile-text">
+          <b>{title}</b> {text}
+        </p>
       </div>
-      <div className="mk-chapter-art">{art}</div>
     </div>
   );
 }
@@ -81,15 +72,15 @@ export default async function Home() {
       <SiteNav />
 
       {/* ================= HERO ================= */}
-      <header className="mk-hero mk-hero--split">
+      <header className="mk-hero3">
         <div className="mk-hero-bg" aria-hidden="true" />
-        <div className="mk-wrap mk-hero-grid">
-          <div className="mk-hero-copy">
+        <div className="mk-wrap mk-hero3-grid">
+          <div className="mk-hero3-copy">
             <p className="mk-kicker">Loyalty for Apple Wallet and Google Wallet</p>
             <h1 className="mk-display">The loyalty card nobody has to stamp.</h1>
             <p className="mk-lede">
-              Your regulars carry your card in their phone. Every sale through Square, Clover, or Stripe adds the point
-              for you, so nobody behind the counter has to.
+              Your regulars carry your card in their phone. Every sale through Square, Clover, or Stripe adds the
+              point for you.
             </p>
             <div className="mk-hero-cta">
               <Link href="/signup" className="mk-btn">
@@ -102,80 +93,19 @@ export default async function Home() {
             <p className="mk-hero-note">First month free, then $24.99 a month per location.</p>
           </div>
 
-          <div className="mk-hero-art" aria-label="The Repass dashboard for a sample café, next to a customer's wallet card">
-            <div className="mk-window">
-              <div className="mk-window-bar">
-                <span className="mk-window-dots" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <span className="mk-window-title">{cafe.name}</span>
-                <span className="mk-window-tag">Sample shop</span>
-              </div>
-              <div className="mk-window-body">
-                <div className="mk-dash-stats">
-                  {(
-                    [
-                      ["Customers", "214", "+12 this week"],
-                      ["Points given out", "1,480", "+96 this week"],
-                      ["Rewards earned", "63", "+5 this week"],
-                    ] as const
-                  ).map(([label, value, delta]) => (
-                    <div key={label} className="mk-dash-stat">
-                      <small>{label}</small>
-                      <b>{value}</b>
-                      <em>{delta}</em>
-                    </div>
-                  ))}
-                </div>
-                <div className="mk-dash-table">
-                  <div className="mk-dash-head">
-                    <span>Customer</span>
-                    <span>Points</span>
-                  </div>
-                  {(
-                    [
-                      ["Maya R.", "maya@example.com", "9"],
-                      ["Devon K.", "devon@example.com", "4"],
-                      ["Lena S.", "lena@example.com", "10"],
-                      ["Sam T.", "sam@example.com", "2"],
-                    ] as const
-                  ).map(([name, email, pts]) => (
-                    <div key={name} className="mk-dash-row">
-                      <span className="mk-dash-who">
-                        <b>{name}</b>
-                        <span>{email}</span>
-                      </span>
-                      <span className="mk-dash-pts">{pts}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="mk-hero-chip">
-              <Stamp className="h-4 w-4" />
-              <span>
-                <b>Square sale, $5.25</b>
-                <span>Maya R. earned a stamp</span>
-              </span>
-            </div>
-
-            <div className="mk-hero-phone">
-              <Phone tone="dark">
-                <div className="mk-lock">
-                  <div className="mk-lock-date">Thursday, March 12</div>
-                  <div className="mk-lock-time">7:49</div>
-                  <div className="mk-lock-notes">
-                    <Notice shop={cafe.name} text="Your card now has 9 stamps" />
-                    <div className="mk-lock-card">
-                      <WalletCard card={nineStamps} />
-                    </div>
+          <div className="mk-hero3-art" aria-label="A customer's lock screen with the café's loyalty card">
+            <Phone tone="dark">
+              <div className="mk-lock">
+                <div className="mk-lock-date">Thursday, March 12</div>
+                <div className="mk-lock-time">7:49</div>
+                <div className="mk-lock-notes">
+                  <Notice shop={cafe.name} text="Your card now has 9 stamps" />
+                  <div className="mk-lock-card">
+                    <WalletCard card={nineStamps} />
                   </div>
                 </div>
-              </Phone>
-            </div>
+              </div>
+            </Phone>
           </div>
         </div>
       </header>
@@ -196,45 +126,94 @@ export default async function Home() {
       </section>
 
       {/* ================= HOW IT WORKS ================= */}
-      <section id="how" className="mk-section">
+      <section id="how" className="mk-section mk-v3">
         <div className="mk-wrap">
           <div className="mk-head">
             <p className="mk-kicker">How it works</p>
             <h2 className="mk-title">Set up once. Then it runs on its own.</h2>
           </div>
-          <ol className="mk-steps">
-            <li>
-              <span className="mk-step-n">1</span>
-              <h3>Design your card</h3>
-              <p>Your name, colors, logo, and reward, with a live preview of the Apple and Google cards.</p>
+          <ol className="mk-tiles mk-tiles--3 mk-steps3">
+            <li className="mk-tile mk-tile--static">
+              <div className="mk-tile-art mk-tile-art--short" aria-hidden="true">
+                <div className="mk-mini">
+                  <span className="mk-mini-head">Card design</span>
+                  <div className="mk-swatches">
+                    {["#3b2418", "#14306b", "#3e5a48", "#8a2045", "#a8501b", "#17191d"].map((c, i) => (
+                      <i key={c} style={{ background: c }} className={i === 0 ? "on" : ""} />
+                    ))}
+                  </div>
+                  <span className="mk-pill mk-pill--go">Live preview</span>
+                </div>
+              </div>
+              <div className="mk-tile-copy">
+                <span className="mk-step-n">1</span>
+                <p className="mk-tile-text">
+                  <b>Design your card.</b> Your name, colors, logo, and reward, with a live preview of the Apple and
+                  Google cards.
+                </p>
+              </div>
             </li>
-            <li>
-              <span className="mk-step-n">2</span>
-              <h3>Put the code on your counter</h3>
-              <p>Customers scan it, fill in their name and email, and add your card to their wallet. No app.</p>
+            <li className="mk-tile mk-tile--static">
+              <div className="mk-tile-art mk-tile-art--short" aria-hidden="true">
+                <div className="mk-mini mk-mini--row">
+                  <span className="mk-mini-qr">
+                    <QrCode className="h-9 w-9" strokeWidth={1.6} />
+                  </span>
+                  <span className="mk-mini-stack">
+                    <b>Scan to join</b>
+                    <span>{cafe.name}</span>
+                  </span>
+                </div>
+              </div>
+              <div className="mk-tile-copy">
+                <span className="mk-step-n">2</span>
+                <p className="mk-tile-text">
+                  <b>Put the code on your counter.</b> Customers scan it, fill in their name and email, and add your
+                  card to their wallet. No app.
+                </p>
+              </div>
             </li>
-            <li>
-              <span className="mk-step-n">3</span>
-              <h3>Connect your register</h3>
-              <p>Link Square, Clover, or Stripe. Each sale with a known customer on it earns the point by itself.</p>
+            <li className="mk-tile mk-tile--static">
+              <div className="mk-tile-art mk-tile-art--short" aria-hidden="true">
+                <div className="mk-mini">
+                  <div className="mk-connect-row">
+                    <b>Square</b>
+                    <Badge variant="success">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Connected
+                    </Badge>
+                  </div>
+                  <div className="mk-connect-row">
+                    <b>Clover</b>
+                    <Badge variant="neutral">Connect</Badge>
+                  </div>
+                </div>
+              </div>
+              <div className="mk-tile-copy">
+                <span className="mk-step-n">3</span>
+                <p className="mk-tile-text">
+                  <b>Connect your register.</b> Link Square, Clover, or Stripe. Each sale with a known customer on it
+                  earns the point by itself.
+                </p>
+              </div>
             </li>
           </ol>
         </div>
       </section>
 
       {/* ================= THE STORY ================= */}
-      <section id="story" className="mk-section mk-section--grey">
+      <section id="story" className="mk-section mk-section--grey mk-v3">
         <div className="mk-wrap">
           <div className="mk-head">
             <p className="mk-kicker">One regular, start to finish</p>
             <h2 className="mk-title">Meet Maya. She comes in most mornings.</h2>
           </div>
 
-          <div className="mk-story-row">
-          <Chapter
-            n="01"
-            title="The first hello."
-            art={
+          <div className="mk-tiles mk-tiles--3 mk-story3">
+            <StoryTile
+              n="01"
+              title="The first hello."
+              text="She scans the sign by the register, and the café's card is in her phone before her latte is ready. A welcome email follows."
+            >
               <Phone>
                 <div className="mk-screen-pad">
                   <div className="mk-added">
@@ -245,19 +224,12 @@ export default async function Home() {
                   </div>
                 </div>
               </Phone>
-            }
-          >
-            <p>
-              She scans the sign by the register, and the café&apos;s card is in her phone before her latte is ready.
-              A welcome email follows.
-            </p>
-          </Chapter>
-
-          <Chapter
-            n="02"
-            flip
-            title="Nobody counts. It just counts."
-            art={
+            </StoryTile>
+            <StoryTile
+              n="02"
+              title="Nobody counts. It just counts."
+              text="She pays like always. The register sees her on the sale, a stamp lands on her card, and nobody behind the counter lifts a finger."
+            >
               <Phone tone="dark">
                 <div className="mk-lock">
                   <div className="mk-lock-date">Monday, March 2</div>
@@ -270,18 +242,12 @@ export default async function Home() {
                   </div>
                 </div>
               </Phone>
-            }
-          >
-            <p>
-              She pays like always. The register sees her on the sale, a stamp lands on her card, and nobody behind the
-              counter lifts a finger.
-            </p>
-          </Chapter>
-
-          <Chapter
-            n="03"
-            title="The tenth one is on you."
-            art={
+            </StoryTile>
+            <StoryTile
+              n="03"
+              title="The tenth one is on you."
+              text="Her phone tells her the reward is ready before you have to. On Square, it can come off right at checkout."
+            >
               <Phone tone="dark">
                 <div className="mk-lock">
                   <div className="mk-lock-date">Friday, March 13</div>
@@ -294,18 +260,13 @@ export default async function Home() {
                   </div>
                 </div>
               </Phone>
-            }
-          >
-            <p>
-              Her phone tells her the reward is ready before you have to. On Square, it can come off right at checkout.
-            </p>
-          </Chapter>
+            </StoryTile>
           </div>
         </div>
       </section>
 
       {/* ================= CARDS ================= */}
-      <section id="cards" className="mk-section mk-section--grey">
+      <section id="cards" className="mk-section mk-v3">
         <div className="mk-wrap">
           <div className="mk-head">
             <p className="mk-kicker">Made for the places people come back to</p>
@@ -320,7 +281,7 @@ export default async function Home() {
       </section>
 
       {/* ================= PRODUCT ================= */}
-      <section id="product" className="mk-section">
+      <section id="product" className="mk-section mk-section--grey mk-v3">
         <div className="mk-wrap">
           <div className="mk-head">
             <p className="mk-kicker">Behind the counter</p>
@@ -336,7 +297,7 @@ export default async function Home() {
       </section>
 
       {/* ================= FAQ ================= */}
-      <section id="faq" className="mk-section mk-section--grey">
+      <section id="faq" className="mk-section mk-v3">
         <div className="mk-wrap mk-faq-grid">
           <div className="mk-head">
             <p className="mk-kicker">Questions</p>
@@ -354,20 +315,22 @@ export default async function Home() {
       </section>
 
       {/* ================= CLOSING ================= */}
-      <section className="mk-section mk-close">
-        <div className="mk-close-glow" aria-hidden="true" />
+      <section className="mk-v3 mk-cta-section">
         <div className="mk-wrap">
-          <h2 className="mk-display mk-display--sm">
-            Your regulars are already here.
-            <br />
-            <span className="mk-soft">Now they can carry you with them.</span>
-          </h2>
-          <div className="mk-hero-cta">
+          <div className="mk-cta-card">
+            <div className="mk-cta-glow" aria-hidden="true" />
+            <div className="mk-cta-copy">
+              <h2>
+                Your regulars are already here.
+                <br />
+                <span>Now they can carry you with them.</span>
+              </h2>
+              <p>First month free, then $24.99 a month per location.</p>
+            </div>
             <Link href="/signup" className="mk-btn mk-btn--light">
               Start your free month {arrow}
             </Link>
           </div>
-          <p className="mk-close-note">First month free, then $24.99 a month per location.</p>
         </div>
       </section>
 
