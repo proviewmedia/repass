@@ -240,6 +240,7 @@ export default async function Home() {
             <h2 className="mk-title">Meet Maya. She comes in most mornings.</h2>
           </div>
 
+          <div className="mk-story-row">
           <Chapter
             n="01"
             title="The first hello."
@@ -257,9 +258,8 @@ export default async function Home() {
             }
           >
             <p>
-              Maya scans the sign by the register, fills in her name, email, and phone number, and the café&apos;s card
-              is in her phone before her latte is ready. A welcome email in the café&apos;s colors follows, with her card
-              inside.
+              She scans the sign by the register, and the café&apos;s card is in her phone before her latte is ready.
+              A welcome email follows.
             </p>
           </Chapter>
 
@@ -283,12 +283,8 @@ export default async function Home() {
             }
           >
             <p>
-              She pays the way she always does. The register sees her email or phone number on the sale, a stamp lands
-              on her card, and her phone shows the new count. Nobody punches, scans, or asks.
-            </p>
-            <p>
-              No register connected? She can scan a check in code at the counter, or you can add the stamp from your
-              dashboard with one tap.
+              She pays like always. The register sees her on the sale, a stamp lands on her card, and nobody behind the
+              counter lifts a finger.
             </p>
           </Chapter>
 
@@ -311,11 +307,10 @@ export default async function Home() {
             }
           >
             <p>
-              When she earns the reward, her phone tells her before you have to. On Square, the reward can come off at
-              checkout and the stamps come off her card at the same time. The back of the card holds your address,
-              rewards, and a link to leave you a review.
+              Her phone tells her the reward is ready before you have to. On Square, it can come off right at checkout.
             </p>
           </Chapter>
+          </div>
         </div>
       </section>
 
@@ -341,17 +336,13 @@ export default async function Home() {
           <div className="mk-head">
             <p className="mk-kicker">Behind the counter</p>
             <h2 className="mk-title">Calm on your side, too.</h2>
-            <p className="mk-body">
-              Your dashboard stays out of your way. Design the card, get to know your regulars, and let the register do
-              the counting.
-            </p>
           </div>
 
-          <div className="mk-feats">
+          <div className="mk-feats mk-feats--row">
             <div className="mk-feat">
               <div className="mk-feat-copy">
                 <h3>Make it yours.</h3>
-                <p>Pick your colors, add your logo and banner, and watch the card change as you go. Every card already out there updates too.</p>
+                <p>Your colors, logo, and banner, with a live preview. Cards already out there update too.</p>
               </div>
               <Card className="mk-feat-card">
                 <CardHeader>
@@ -374,7 +365,7 @@ export default async function Home() {
             <div className="mk-feat mk-feat--flip">
               <div className="mk-feat-copy">
                 <h3>Know your regulars.</h3>
-                <p>Everyone who carries your card, in one list, with your totals and what changed this week. Look someone up, fix a detail, or add a point by hand.</p>
+                <p>Everyone who carries your card, with this week&apos;s totals. Look someone up or add a point by hand.</p>
               </div>
               <Card className="mk-feat-card">
                 <CardHeader>
@@ -398,7 +389,6 @@ export default async function Home() {
                   {[
                     ["MR", "Maya R.", "maya@example.com", 9],
                     ["DK", "Devon K.", "devon@example.com", 4],
-                    ["LS", "Lena S.", "lena@example.com", 10],
                   ].map(([initials, who, email, points]) => (
                     <div key={who} className="mk-person">
                       <span className="mk-avatar">{initials}</span>
@@ -417,7 +407,7 @@ export default async function Home() {
             <div className="mk-feat">
               <div className="mk-feat-copy">
                 <h3>Let the register count.</h3>
-                <p>Connect Square, Clover, or Stripe once. A sale with a customer on it earns a stamp, and the reward takes care of itself.</p>
+                <p>Connect Square, Clover, or Stripe once, and sales with a customer on them earn stamps on their own.</p>
               </div>
               <Card className="mk-feat-card">
                 <CardHeader>
