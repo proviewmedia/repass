@@ -23,8 +23,10 @@ visit's points in Repass Connect, the same way Square, Clover and Stripe do.
 
 Choices:
 
-- **In-store only.** Online store orders don't earn. Set
-  `SHOPIFY_AWARD_ONLINE_ORDERS=true` to count every channel.
+- **In-store always, online by choice.** POS sales always earn. Each owner
+  can tick "Online orders earn points too" on the Connections page, saved as
+  `pos_connections.award_online_orders` (default off). Setting
+  `SHOPIFY_AWARD_ONLINE_ORDERS=true` in Vercel forces it on for every shop.
 - **No refund or cancel reversal,** matching Square, Clover and Stripe today.
   An order that is already cancelled when `orders/paid` arrives is skipped.
 - **No reward redemption through Shopify discounts yet** (Square has this).
@@ -39,13 +41,14 @@ Choices:
 |---|---|---|
 | `SHOPIFY_CLIENT_ID` | Client ID from the app's Settings in the Dev Dashboard | Config |
 | `SHOPIFY_CLIENT_SECRET` | Secret from the same page | Secret |
-| `SHOPIFY_AWARD_ONLINE_ORDERS` | Optional. `true` counts online orders too | Config |
+| `SHOPIFY_AWARD_ONLINE_ORDERS` | Optional override. `true` counts online orders for every shop, whatever each owner chose | Config |
 
 Already set and reused: `NEXT_PUBLIC_APP_URL`, `POS_TOKEN_ENCRYPTION_KEY`,
 `SQUARE_OAUTH_STATE_SECRET` (signs OAuth state for every provider).
 
-Run migration `20261217230000_allow_shopify_pos_provider.sql` before the first
-connect, or the save fails on the provider check.
+Migrations: `20261217230000_allow_shopify_pos_provider.sql` (provider check)
+and `20261218000000_shopify_award_online_orders.sql` (the owner's online
+orders choice).
 
 ## Shopify setup (Dev Dashboard, dev.shopify.com)
 
@@ -73,7 +76,7 @@ connect, or the save fails on the provider check.
    up a sale in the Shopify POS app with a customer attached whose email or
    phone matches a Repass member. (An order made in the Shopify admin has
    `source_name` `shopify_draft_order`, not `pos`, so it won't award unless
-   `SHOPIFY_AWARD_ONLINE_ORDERS=true`.)
+   the owner turned on online orders.)
 6. For real shops: custom distribution covers one store per app, so pick
    public distribution and submit the app for Shopify's review (it can be
    unlisted). The protected customer data request is reviewed with it.

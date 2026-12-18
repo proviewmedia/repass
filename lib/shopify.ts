@@ -341,13 +341,16 @@ export interface ShopifyOrderPayload {
 }
 
 /**
- * Point-of-sale orders only. A Shopify store also takes online orders, and
- * Repass is an in-store loyalty card, so web orders don't earn a stamp. Flip
- * SHOPIFY_AWARD_ONLINE_ORDERS=true to count every channel.
+ * In-store POS orders always count. Online, draft and other channels count
+ * only when the shop owner turned on "online orders earn points" for their
+ * connection (pos_connections.award_online_orders). The env var
+ * SHOPIFY_AWARD_ONLINE_ORDERS=true still forces every channel on for every
+ * shop, as an override.
  */
-export function isAwardableChannel(order: ShopifyOrderPayload): boolean {
+export function isAwardableChannel(order: ShopifyOrderPayload, awardOnlineOrders: boolean): boolean {
+  if ((order.source_name || "").toLowerCase() === "pos") return true;
   if (process.env.SHOPIFY_AWARD_ONLINE_ORDERS === "true") return true;
-  return (order.source_name || "").toLowerCase() === "pos";
+  return awardOnlineOrders;
 }
 
 /** Email first (stronger), then phone, from wherever the order carries them. */

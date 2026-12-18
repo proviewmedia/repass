@@ -14,6 +14,7 @@ import {
   importStripeConnectCustomers,
   disconnectShopify,
   importShopifyCustomers,
+  setShopifyOnlineOrders,
 } from "./actions";
 
 export default async function ConnectionsPage({
@@ -25,6 +26,7 @@ export default async function ConnectionsPage({
     error?: string;
     imported?: string;
     skipped?: string;
+    online_orders?: string;
     /** Clover appends this when a merchant opens the app from their Clover dashboard. */
     merchant_id?: string;
   };
@@ -57,7 +59,7 @@ export default async function ConnectionsPage({
 
   const { data: shopifyConnection } = await supabase
     .from("pos_connections")
-    .select("provider, connected_at, external_merchant_id")
+    .select("provider, connected_at, external_merchant_id, award_online_orders")
     .eq("business_id", business!.id)
     .eq("provider", "shopify")
     .is("disconnected_at", null)
@@ -96,6 +98,10 @@ export default async function ConnectionsPage({
           <Alert>Shopify connected. New in-store sales will start earning points.</Alert>
         )}
         {searchParams.disconnected === "shopify" && <Alert>Shopify disconnected.</Alert>}
+        {searchParams.online_orders === "on" && (
+          <Alert>Shopify online orders will now earn points, along with in-store sales.</Alert>
+        )}
+        {searchParams.online_orders === "off" && <Alert>Only in-store Shopify sales will earn points now.</Alert>}
         {searchParams.imported !== undefined && (
           <Alert>
             Imported {searchParams.imported} new customer{searchParams.imported === "1" ? "" : "s"}
@@ -273,8 +279,8 @@ export default async function ConnectionsPage({
                 <div>
                   <CardTitle>Shopify POS</CardTitle>
                   <CardDescription className="mt-0.5">
-                    A paid in-store sale with a customer attached awards them a point, matched by their email or phone.
-                    Online orders don&apos;t count.
+                    A paid sale with a customer attached awards them a point, matched by their email or phone. In-store
+                    sales always count; you choose whether online orders do.
                   </CardDescription>
                 </div>
               </div>
@@ -292,6 +298,20 @@ export default async function ConnectionsPage({
               {shopifyConnection ? (
                 <div className="flex flex-col gap-3">
                   <p className="text-[13.5px] text-muted-foreground">{shopifyConnection.external_merchant_id}</p>
+                  <form action={setShopifyOnlineOrders} className="flex flex-wrap items-center gap-3">
+                    <label className="flex items-center gap-2 text-[14px]">
+                      <input
+                        type="checkbox"
+                        name="award_online_orders"
+                        defaultChecked={Boolean(shopifyConnection.award_online_orders)}
+                        className="h-4 w-4"
+                      />
+                      Online orders earn points too
+                    </label>
+                    <Button type="submit" variant="ghost" size="sm" className="rounded-full">
+                      Save
+                    </Button>
+                  </form>
                   <div className="flex flex-wrap items-center gap-2">
                     <form action={importShopifyCustomers}>
                       <Button type="submit" size="sm" className="rounded-full">
