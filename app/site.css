@@ -950,3 +950,94 @@ html.mk-modal-open { overflow: hidden; }
   .mk-cta-section { padding-bottom: 64px; }
   .mk-cta-card { padding: 36px 24px; border-radius: 16px; }
 }
+
+/* =====================================================================
+   v4: phone and iPad portrait fixes
+   ===================================================================== */
+/* Swipe rows: stop the first tile from snapping flush against the screen
+   edge, so it lines up with the headings above it. */
+.mk .mk-story3, .mk .mk-gallery { scroll-padding-inline: 24px; }
+
+/* iPad portrait (about 700 to 900 wide): keep the side by side layouts,
+   a size down, instead of one long stretched column. */
+@media (min-width: 700px) and (max-width: 900px) {
+  .mk-hero3 { padding: 56px 0 48px; }
+  .mk-hero3-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 24px; }
+  .mk-hero3-art .mk-phone { zoom: .7; }
+
+  .mk-tiles--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .mk .mk-story3 { display: grid; overflow: visible; margin: 0; padding: 0; scroll-snap-type: none; }
+  .mk .mk-story3 > .mk-tile { flex: none; }
+  .mk-tile-art--phone { height: 280px; padding-top: 22px; }
+  .mk-tile-art--phone .mk-phone { zoom: .56; }
+  .mk-tile-art--short { height: 150px; }
+  .mk .mk-mini { width: auto; max-width: calc(100% - 24px); padding: 12px 14px; }
+  .mk .mk-mini .mk-swatches { gap: 6px; }
+  .mk .mk-mini .mk-swatches i { width: 20px; height: 20px; }
+  .mk-tiles--3 .mk-tile-copy { padding: 18px 18px 20px; }
+  .mk-tiles--3 .mk-tile-copy p { font-size: 15px; }
+
+  /* Sample cards: all three in one row, no lone card on a second row */
+  .mk .mk-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .mk .mk-v3 .mk-gallery-card { padding: 20px 14px; }
+  .mk .mk-v3 .mk-gallery-card > * { zoom: .86; }
+  .mk .mk-v3 .mk-gallery-item figcaption { padding: 14px 16px 18px; }
+
+  /* The price tile sits under the four others: lay it out sideways, price
+     beside the words, so it reads as one finished row, not a leftover. */
+  .mk .mk-tile--price { flex-direction: row; }
+  .mk-tile--price .mk-tile-art { flex: 0 0 50%; height: auto; min-height: 200px; border-bottom: 0; border-right: 1px solid var(--mk-line); }
+  .mk-tile--price .mk-tile-copy { justify-content: center; }
+  .mk-tile--price .mk-tile-more { margin-top: 0; }
+
+  /* Questions: heading beside the list, like on a computer */
+  .mk-faq-grid { grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: 40px; }
+  .mk-faq-grid .mk-head { position: sticky; }
+}
+
+/* Tablets and phones: the sale note in the register picture stays on one line */
+@media (max-width: 900px) {
+  .mk .mk-fv--tile .mk-fv-chip { white-space: nowrap; }
+}
+
+/* Large phones and small tablets in between: swipe the sample cards like
+   on phones, so a third card never sits alone on its own row. */
+@media (min-width: 641px) and (max-width: 699px) {
+  .mk .mk-gallery {
+    display: flex; gap: 16px; max-width: none; margin: 0 -24px; padding: 4px 24px 28px;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  }
+  .mk .mk-gallery::-webkit-scrollbar { display: none; }
+  .mk .mk-gallery-item { flex: 0 0 46%; scroll-snap-align: start; }
+}
+
+/* Phones: keep the whole picture inside each product tile */
+@media (max-width: 620px) {
+  .mk-tile-art, .mk-tile--big .mk-tile-art { height: 236px; }
+  .mk .mk-fv--tile .mk-fv-chip { top: auto; bottom: 10px; transform: translateX(-50%); white-space: nowrap; }
+  .mk-fv-pair { width: min(300px, calc(100% - 32px)); }
+}
+
+/* Phones: keep the hero one piece. The buttons share a row, and the phone
+   picture shows its top half and fades out instead of a full phone stacked
+   under the words. */
+@media (max-width: 640px) {
+  .mk-hero3 { padding-bottom: 8px; }
+  .mk-hero3-grid { gap: 28px; }
+  .mk-hero3-art {
+    height: 270px; overflow: hidden; align-items: flex-start; margin: 0 -24px;
+    -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent);
+    mask-image: linear-gradient(180deg, #000 78%, transparent);
+  }
+  /* Register names on one line, wallets on the next, never a lone straggler */
+  .mk .mk-strip-names { row-gap: 6px; }
+  .mk .mk-strip-gap { display: block; flex-basis: 100%; width: auto; height: 0; background: none; }
+}
+@media (max-width: 420px) {
+  .mk-hero3 .mk-hero-cta { gap: 16px; }
+  .mk-hero3 .mk-hero-cta .mk-btn { padding: 12px 18px; font-size: 15px; }
+}
+@media (max-width: 380px) {
+  .mk-hero3 .mk-hero-cta { gap: 14px; }
+  .mk-hero3 .mk-hero-cta .mk-btn { padding: 11px 16px; font-size: 14.5px; }
+}
