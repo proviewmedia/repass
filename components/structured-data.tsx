@@ -34,7 +34,7 @@ export const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: "Can I try it before I pay?",
-    a: "Yes. Set up your card, design it, and send it to your own phone for free. Billing starts when you go live and open the card to your customers.",
+    a: "Yes. Set up your card, design it, and send it to your own phone for free. When you go live and open the card to your customers, your first month is free.",
   },
   {
     q: "What happens if I cancel?",
@@ -75,7 +75,7 @@ export function StructuredData() {
         publisher: { "@id": `${SITE_URL}/#organization` },
         offers: {
           "@type": "Offer",
-          price: "49.00",
+          price: "24.99",
           priceCurrency: "USD",
           // One flat plan, which is the actual pricing and also the thing that
           // differentiates it from competitors who take a cut per transaction.
