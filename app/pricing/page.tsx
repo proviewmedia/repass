@@ -85,8 +85,9 @@ export default function PricingPage() {
       </section>
 
       <section className="mk-section mk-section--grey">
-        <div className="mk-wrap mk-narrow">
+        <div className="mk-wrap mk-faq-grid">
           <div className="mk-head">
+            <p className="mk-kicker">Questions</p>
             <h2 className="mk-title">Questions about the plan.</h2>
           </div>
           <div className="mk-faq">
