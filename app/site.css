@@ -1022,14 +1022,15 @@ html.mk-modal-open { overflow: hidden; }
    picture shows its top half and fades out instead of a full phone stacked
    under the words. */
 @media (max-width: 640px) {
-  .mk-hero3 { padding-bottom: 20px; }
+  .mk-hero3 { padding-bottom: 8px; }
   .mk-hero3-grid { gap: 28px; }
   .mk-hero3-art {
-    height: 300px; overflow: hidden; align-items: flex-start; margin: 0 -24px;
+    height: 270px; overflow: hidden; align-items: flex-start; margin: 0 -24px;
     -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent);
     mask-image: linear-gradient(180deg, #000 78%, transparent);
   }
   /* Register names on one line, wallets on the next, never a lone straggler */
+  .mk .mk-strip-names { row-gap: 6px; }
   .mk .mk-strip-gap { display: block; flex-basis: 100%; width: auto; height: 0; background: none; }
 }
 @media (max-width: 420px) {
