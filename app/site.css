@@ -950,3 +950,54 @@ html.mk-modal-open { overflow: hidden; }
   .mk-cta-section { padding-bottom: 64px; }
   .mk-cta-card { padding: 36px 24px; border-radius: 16px; }
 }
+
+/* =====================================================================
+   v4: phone and iPad portrait fixes
+   ===================================================================== */
+/* Swipe rows: stop the first tile from snapping flush against the screen
+   edge, so it lines up with the headings above it. */
+.mk .mk-story3, .mk .mk-gallery { scroll-padding-inline: 24px; }
+
+/* iPad portrait (about 700 to 900 wide): keep the side by side layouts,
+   a size down, instead of one long stretched column. */
+@media (min-width: 700px) and (max-width: 900px) {
+  .mk-hero3 { padding: 56px 0 48px; }
+  .mk-hero3-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 24px; }
+  .mk-hero3-art .mk-phone { zoom: .7; }
+
+  .mk-tiles--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .mk .mk-story3 { display: grid; overflow: visible; margin: 0; padding: 0; scroll-snap-type: none; }
+  .mk .mk-story3 > .mk-tile { flex: none; }
+  .mk-tile-art--phone { height: 280px; padding-top: 22px; }
+  .mk-tile-art--phone .mk-phone { zoom: .56; }
+  .mk-tile-art--short { height: 150px; }
+  .mk .mk-mini { width: auto; max-width: calc(100% - 24px); padding: 12px 14px; }
+  .mk .mk-mini .mk-swatches { gap: 6px; }
+  .mk .mk-mini .mk-swatches i { width: 20px; height: 20px; }
+  .mk-tiles--3 .mk-tile-copy { padding: 18px 18px 20px; }
+  .mk-tiles--3 .mk-tile-copy p { font-size: 15px; }
+
+  /* Sample cards: all three in one row, no lone card on a second row */
+  .mk .mk-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .mk .mk-v3 .mk-gallery-card { padding: 20px 14px; }
+  .mk .mk-v3 .mk-gallery-card > * { zoom: .86; }
+  .mk .mk-v3 .mk-gallery-item figcaption { padding: 14px 16px 18px; }
+}
+
+/* Large phones and small tablets in between: swipe the sample cards like
+   on phones, so a third card never sits alone on its own row. */
+@media (min-width: 641px) and (max-width: 699px) {
+  .mk .mk-gallery {
+    display: flex; gap: 16px; max-width: none; margin: 0 -24px; padding: 4px 24px 28px;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  }
+  .mk .mk-gallery::-webkit-scrollbar { display: none; }
+  .mk .mk-gallery-item { flex: 0 0 46%; scroll-snap-align: start; }
+}
+
+/* Phones: keep the whole picture inside each product tile */
+@media (max-width: 620px) {
+  .mk-tile-art, .mk-tile--big .mk-tile-art { height: 236px; }
+  .mk .mk-fv--tile .mk-fv-chip { top: auto; bottom: 10px; transform: translateX(-50%); white-space: nowrap; }
+  .mk-fv-pair { width: min(300px, calc(100% - 32px)); }
+}
