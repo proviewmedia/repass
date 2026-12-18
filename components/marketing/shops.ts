@@ -37,6 +37,8 @@ export interface SampleShop {
   balance: number;
   /** One line under the card in the gallery. */
   line: string;
+  /** Leave the banner off, like a shop that never uploads one. */
+  noBanner?: boolean;
   details?: { address?: string; phone?: string; websiteUrl?: string; reviewUrl?: string; rewardTerms?: string };
 }
 
@@ -105,9 +107,10 @@ export const SHOPS: SampleShop[] = [
     kind: "Boutique",
     name: "Fern & Thread",
     programName: "Fern Friends",
-    color: "#3e5a48",
-    glow: "#a7c4a0",
+    color: "#efe7dc",
+    glow: "#d9c7ad",
     glyph: "bag",
+    noBanner: true,
     style: "number",
     rewardTiers: [
       { label: "$15 off", pointsCost: 20 },
@@ -199,7 +202,7 @@ export async function shopCard(shop: SampleShop, opts: { balance?: number; banne
       fields: appleLayoutFields(layout, { value: " " }),
       colors,
       logoSrc: logoSrc(shop.glyph, colors.foregroundColor),
-      bannerSrc: opts.banner === false ? null : bannerSrc(shop.id, shop.color, shop.glow),
+      bannerSrc: opts.banner === false || shop.noBanner ? null : bannerSrc(shop.id, shop.color, shop.glow),
       qrSrc: await sampleQr(),
     },
   };
