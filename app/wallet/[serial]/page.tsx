@@ -5,7 +5,6 @@
 // (see lib/google-wallet), otherwise the one WalletWallet issues.
 
 import { headers } from "next/headers";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { loadApplePass } from "@/lib/apple-pass/store";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -75,16 +74,35 @@ export default async function WalletPassPage({ params }: { params: { serial: str
             <CardDescription>Add your loyalty card to your phone&apos;s wallet to start earning points.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            {showApple && (
-              <Button asChild className="w-full justify-center">
-                <a href={appleHref}>Add to Apple Wallet</a>
-              </Button>
-            )}
-            {showGoogle && (
-              <Button asChild variant={showApple ? "ghost" : "default"} className="w-full justify-center">
-                <a href={googleHref!}>Save to Google Wallet</a>
-              </Button>
-            )}
+            {/* Official badges, unchanged artwork, same height side by side.
+                Google: at least 48 dp tall, 8 dp clear space, never smaller
+                than another button on the page. Apple: official badge only. */}
+            <div className="flex flex-wrap items-center justify-center gap-4 py-2">
+              {showApple && (
+                <a href={appleHref} className="inline-block leading-none">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/wallet-badges/add-to-apple-wallet-en-us.svg"
+                    alt="Add to Apple Wallet"
+                    width={164}
+                    height={52}
+                    className="block h-[52px] w-auto"
+                  />
+                </a>
+              )}
+              {showGoogle && (
+                <a href={googleHref!} className="inline-block leading-none">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/wallet-badges/add-to-google-wallet-en-us.svg"
+                    alt="Add to Google Wallet"
+                    width={188}
+                    height={52}
+                    className="block h-[52px] w-auto"
+                  />
+                </a>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground">
               If nothing happens, open this page in Safari or Chrome instead of an app&apos;s built in browser.
             </p>
