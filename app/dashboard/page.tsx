@@ -9,6 +9,7 @@ import SetupStatusChips from "./SetupStatusChips";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { isLive } from "@/lib/subscription";
 
 function StatCard({
   icon,
@@ -174,7 +175,7 @@ export default async function DashboardPage({
     .is("disconnected_at", null)
     .maybeSingle();
 
-  const active = business.subscription_status === "active";
+  const active = isLive(business.subscription_status);
   const goLiveHref = `/api/stripe/checkout?businessId=${business.id}`;
 
   // The sign-up link and QR codes are only shown once the shop is live; the
@@ -293,8 +294,8 @@ export default async function DashboardPage({
               />
               <SetupStep
                 number={4}
-                title="Go live, $49/mo"
-                detail="Opens your sign-up link and QR codes. Cancel any time."
+                title="Go live, first month free"
+                detail="Opens your sign-up link and QR codes. Then $24.99 a month. Cancel any time."
                 done={false}
                 href={goLiveHref}
                 action="Go live"
@@ -375,7 +376,7 @@ export default async function DashboardPage({
                   only card your shop issues.
                 </div>
                 <Button asChild size="sm" className="shrink-0">
-                  <a href={goLiveHref}>Go live, $49/mo</a>
+                  <a href={goLiveHref}>Go live, first month free</a>
                 </Button>
               </div>
             </CardContent>

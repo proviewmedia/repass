@@ -7,6 +7,7 @@ import { awardPoints } from "@/lib/points";
 import { checkinCookieName, CHECKIN_COOLDOWN_MS } from "@/lib/checkin";
 import { normalizePhone } from "@/lib/pos-matching";
 import { sendWalletLinkEmail } from "@/lib/resend";
+import { isLive } from "@/lib/subscription";
 
 export async function checkIn(slug: string, customerId: string) {
   const supabase = createAdminClient();
@@ -17,7 +18,7 @@ export async function checkIn(slug: string, customerId: string) {
     .eq("slug", slug)
     .single();
 
-  if (!business || business.subscription_status !== "active") {
+  if (!business || !isLive(business.subscription_status)) {
     redirect(`/checkin/${slug}?error=${encodeURIComponent("This program isn't accepting check-ins right now.")}`);
   }
 
@@ -65,7 +66,7 @@ export async function linkByPhone(slug: string, formData: FormData) {
     .eq("slug", slug)
     .single();
 
-  if (!business || business.subscription_status !== "active") {
+  if (!business || !isLive(business.subscription_status)) {
     redirect(`/checkin/${slug}?error=${encodeURIComponent("This program isn't accepting check-ins right now.")}`);
   }
 
@@ -126,7 +127,7 @@ export async function emailMyCard(slug: string, formData: FormData) {
     .eq("slug", slug)
     .single();
 
-  if (!business || business.subscription_status !== "active") {
+  if (!business || !isLive(business.subscription_status)) {
     redirect(`/checkin/${slug}?error=${encodeURIComponent("This program isn't accepting check-ins right now.")}`);
   }
 

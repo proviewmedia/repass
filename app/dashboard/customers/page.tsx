@@ -1,6 +1,7 @@
 import { getCurrentBusiness } from "@/lib/current-business";
 import { Alert } from "@/components/ui/alert";
 import CustomersTable from "./CustomersTable";
+import { isLive } from "@/lib/subscription";
 
 export default async function CustomersPage({
   searchParams,
@@ -31,7 +32,7 @@ export default async function CustomersPage({
         {searchParams.updated === "1" && <Alert>Customer updated.</Alert>}
         {searchParams.removed === "1" && <Alert>Customer removed.</Alert>}
 
-        {business.subscription_status !== "active" && (
+        {!isLive(business.subscription_status) && (
           <Alert>
             Customers can join once you go live. Until then, use &ldquo;Preview on your phone&rdquo; in Card design to
             try your card.
@@ -40,7 +41,7 @@ export default async function CustomersPage({
 
         <CustomersTable
           customers={customers || []}
-          live={business.subscription_status === "active"}
+          live={isLive(business.subscription_status)}
           goLiveHref={`/api/stripe/checkout?businessId=${business.id}`}
         />
       </div>
