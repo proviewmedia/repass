@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { buildCustomerCardEmail, loadCustomerCardEmail } from "@/lib/emails/customer-card";
 import { buildBusinessWelcomeEmail } from "@/lib/emails/business-welcome";
+import { buildUnpaidFollowupEmail } from "@/lib/emails/unpaid-followup";
 
 let cached: Resend | null = null;
 
@@ -47,4 +48,9 @@ export async function sendWalletLinkEmail(
 ) {
   const email = buildCustomerCardEmail(await loadCustomerCardEmail(card));
   await send({ to, ...email });
+}
+
+/** The one week reminder for owners who signed up but haven't gone live (lib/emails/unpaid-followup.ts). */
+export async function sendUnpaidFollowupEmail(to: string, opts: { businessName: string | null; baseUrl: string }) {
+  await send({ to, ...buildUnpaidFollowupEmail({ email: to, ...opts }) });
 }

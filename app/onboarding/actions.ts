@@ -34,7 +34,7 @@ export async function createBusiness(formData: FormData) {
   const rewardLabel = String(formData.get("rewardDescription") || "A free reward").trim();
 
   if (!name || !slug) {
-    redirect(`/onboarding?error=${encodeURIComponent("Business name is required.")}`);
+    redirect(`/onboarding?error=${encodeURIComponent("Add your business name to keep going.")}`);
   }
 
   const { data: business, error } = await supabase
@@ -51,7 +51,10 @@ export async function createBusiness(formData: FormData) {
     .single();
 
   if (error) {
-    const message = error.code === "23505" ? "That URL is already taken — try another." : error.message;
+    const message =
+      error.code === "23505"
+        ? "That sign up link is already taken. Try another, like your name plus your town."
+        : "We couldn't save your shop just now. Check your connection and try again.";
     redirect(`/onboarding?error=${encodeURIComponent(message)}`);
   }
 

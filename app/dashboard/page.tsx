@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import QRCode from "qrcode";
-import { Users, Sparkles, Gift, UserPlus, ScanLine, Lock, CheckCircle2, Circle } from "lucide-react";
+import { Users, Sparkles, Gift, UserPlus, ScanLine, Lock } from "lucide-react";
 import { getCurrentBusiness } from "@/lib/current-business";
 import { findPreviewApplePass } from "@/lib/apple-pass/store";
 import CopyLinkButton from "./CopyLinkButton";
@@ -10,31 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { isLive } from "@/lib/subscription";
-
-function StatCard({
-  icon,
-  label,
-  value,
-  delta,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number;
-  delta?: number;
-}) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl bg-secondary p-4">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-card text-foreground">{icon}</div>
-      <div>
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-xl font-bold leading-none tracking-tight tabular-nums">{value.toLocaleString()}</span>
-          {!!delta && <span className="text-[12px] font-semibold text-emerald-600">+{delta} this week</span>}
-        </div>
-        <div className="mt-1 text-[13px] text-muted-foreground">{label}</div>
-      </div>
-    </div>
-  );
-}
+import OnboardingTour from "./OnboardingTour";
+import { SetupStep, StatCard } from "./parts";
 
 function SignageRow({
   icon,
@@ -70,49 +47,12 @@ function SignageRow({
   );
 }
 
-function SetupStep({
-  number,
-  title,
-  detail,
-  done,
-  href,
-  action,
-}: {
-  number: number;
-  title: string;
-  detail: string;
-  done: boolean;
-  href: string;
-  action: string;
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-3 py-3">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center">
-        {done ? (
-          <CheckCircle2 className="h-6 w-6 text-emerald-600" aria-label="Done" />
-        ) : (
-          <Circle className="h-6 w-6 text-muted-foreground" aria-label="Not done yet" />
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-semibold">
-          {number}. {title}
-        </div>
-        <div className="text-[13px] text-muted-foreground">{detail}</div>
-      </div>
-      <Button asChild size="sm" variant={done ? "ghost" : "default"} className="shrink-0">
-        <a href={href}>{done ? "Edit" : action}</a>
-      </Button>
-    </div>
-  );
-}
-
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: { error?: string; welcome?: string; checkout?: string };
+  searchParams: { error?: string; welcome?: string; checkout?: string; notice?: string; tour?: string };
 }) {
-  const { supabase, business } = await getCurrentBusiness();
+  const { supabase, business, user } = await getCurrentBusiness();
 
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -176,6 +116,10 @@ export default async function DashboardPage({
     .maybeSingle();
 
   const active = isLive(business.subscription_status);
+  // First time walkthrough: opens by itself once, before the shop goes live,
+  // and any time from "Take the tour".
+  const tourOpen =
+    searchParams.tour === "1" || (!active && !user.user_metadata?.repass_tour_done_at);
   const goLiveHref = `/api/stripe/checkout?businessId=${business.id}`;
 
   // The sign-up link and QR codes are only shown once the shop is live; the
@@ -235,7 +179,10 @@ export default async function DashboardPage({
           </div>
         </div>
 
+        <OnboardingTour businessName={business.name} price="$24.99 a month" startOpen={tourOpen} />
+
         {searchParams.error && <Alert variant="destructive">{searchParams.error}</Alert>}
+        {searchParams.notice === "password_updated" && <Alert>Your password is updated.</Alert>}
 
         {searchParams.welcome && !active && (
           <Alert>
@@ -258,7 +205,12 @@ export default async function DashboardPage({
         {!active && (
           <Card>
             <CardHeader>
-              <CardTitle>Get set up</CardTitle>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <CardTitle>Get set up</CardTitle>
+                <a href="/dashboard?tour=1" className="text-[13px] font-semibold text-[#5b5bd6] hover:text-[#4545c2]">
+                  Take the tour
+                </a>
+              </div>
               <CardDescription>
                 Setting up and trying your card is free. Go live to open your sign-up link and QR codes and start
                 issuing cards to customers.
@@ -283,8 +235,8 @@ export default async function DashboardPage({
               />
               <SetupStep
                 number={3}
-                title="Try it on your phone"
-                detail="In Card design, tap Preview on your phone and add the test card to your Wallet."
+                title="Add a test card to your phone"
+                detail="In Card design, tap Preview on your phone, scan the code and add it to Apple Wallet or Google Wallet. Only you get this card."
                 done={previewed}
                 href="/dashboard/card-design"
                 action="Preview"
@@ -292,7 +244,7 @@ export default async function DashboardPage({
               <SetupStep
                 number={4}
                 title="Go live, first month free"
-                detail="Opens your sign-up link and QR codes. Then $24.99 a month. Cancel any time."
+                detail="Opens your sign up link and QR codes for customers. Then $24.99 a month, or $249 a year. Cancel any time."
                 done={false}
                 href={goLiveHref}
                 action="Go live"
@@ -325,7 +277,7 @@ export default async function DashboardPage({
         {active && <SetupStatusChips items={setupItems} />}
 
         {active && (totalCustomers ?? 0) === 0 && (
-          <Alert>No customers yet — share your sign-up link below to get your first one.</Alert>
+          <Alert>No customers yet. Share your sign up link below to get your first one.</Alert>
         )}
 
         {active ? (
@@ -333,7 +285,7 @@ export default async function DashboardPage({
             <CardHeader>
               <CardTitle>Signage</CardTitle>
               <CardDescription>
-                Print these or post them at your counter — customers scan to join or check themselves in.
+                Print these or post them at your counter. Customers scan to join or check themselves in.
               </CardDescription>
             </CardHeader>
             <CardContent className="gap-0 divide-y divide-border">
