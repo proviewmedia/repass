@@ -664,3 +664,74 @@ footer { padding: 56px 0 40px; border-top: 1px solid var(--border); }
 .reward-help summary { cursor: pointer; font-weight: 600; color: var(--text); }
 .reward-help ul { margin: 8px 0 2px; padding-left: 18px; list-style: disc; display: flex; flex-direction: column; gap: 6px; line-height: 1.45; }
 .reward-help strong { color: var(--text); font-weight: 600; }
+
+/* =====================================================================
+   Owner console and auth screens, in the marketing site's language
+   (app/site.css professional layer): navy ink, one indigo accent, cool
+   grey grounds, hairline borders, pill buttons. Set on the dashboard
+   layout, onboarding and every auth screen with the .app-ui class, so
+   customer facing pages (join, check in, wallet) keep their own look.
+   ===================================================================== */
+:root { --primary: var(--text); --btn-radius: 0.75rem; }
+.app-ui {
+  --text: #0b1a33;
+  --text-soft: #33415c;
+  --muted: #51607a;
+  --faint: #8a97ad;
+  --alt: #f6f8fb;
+  --border: #e3e8ef;
+  --border-strong: #d3dae5;
+  --accent: #5b5bd6;
+  --primary: #5b5bd6;
+  --btn-radius: 999px;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+.app-ui .dash-head h1 { font-size: 26px; line-height: 1.15; letter-spacing: -0.03em; font-weight: 650; }
+.app-ui .dash-content { padding: 32px 36px 56px; }
+@media (max-width: 640px) { .app-ui .dash-content { padding: 22px 16px 40px; } .app-ui .dash-head h1 { font-size: 24px; } }
+.app-ui .auth-sub { color: var(--muted); }
+
+/* First time walkthrough (app/dashboard/OnboardingTour.tsx) */
+.tour { padding: 0; border: 0; background: transparent; max-width: none; max-height: none; width: 100%; height: 100%; }
+.tour[open] { display: flex; align-items: center; justify-content: center; }
+.tour::backdrop { background: #0b1a3366; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.tour-card {
+  position: relative; width: min(480px, calc(100vw - 32px)); background: #fff; color: #0b1a33;
+  border-radius: 20px; overflow: hidden; box-shadow: 0 50px 100px -30px #0b1a3366, 0 0 0 1px #0b1a330f;
+  animation: tour-in .28s var(--ease);
+}
+@keyframes tour-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tour-card { animation: none; } }
+.tour-x { position: absolute; top: 12px; right: 12px; z-index: 2; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 999px; background: #ffffffcc; color: #51607a; cursor: pointer; }
+.tour-x:hover { color: #0b1a33; background: #fff; }
+.tour-art { position: relative; height: 132px; background: #0b1a33; display: grid; place-items: center; overflow: hidden; }
+.tour-glow { position: absolute; inset: 0; background: radial-gradient(60% 90% at 100% 0%, #6366f1b0 0%, transparent 70%), radial-gradient(50% 80% at 0% 100%, #0ea5e970 0%, transparent 70%); }
+.tour-icon { position: relative; width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; background: #ffffff1a; color: #fff; box-shadow: inset 0 0 0 1px #ffffff26; }
+.tour-copy { padding: 26px 28px 8px; }
+.tour-kicker { font-size: 13.5px; font-weight: 600; color: #5b5bd6; margin: 0 0 8px; }
+.tour-title { font-size: 24px; line-height: 1.15; letter-spacing: -0.03em; font-weight: 650; margin: 0; }
+.tour-body { font-size: 15.5px; line-height: 1.55; color: #51607a; margin: 12px 0 0; }
+.tour-list { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.tour-list li { display: flex; gap: 12px; font-size: 15px; line-height: 1.45; color: #0b1a33; }
+.tour-list li span { width: 24px; height: 24px; flex: none; border-radius: 999px; display: grid; place-items: center; background: #eef0fe; color: #4545c2; font-size: 12.5px; font-weight: 700; }
+.tour-where { margin: 16px 0 0; font-size: 13.5px; color: #51607a; background: #f6f8fb; border: 1px solid #e3e8ef; border-radius: 10px; padding: 9px 12px; }
+.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 28px 24px; }
+.tour-dots { display: flex; gap: 6px; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 999px; background: #d3dae5; transition: width .2s var(--ease), background .2s; }
+.tour-dots i.on { width: 20px; background: #5b5bd6; }
+.tour-btns { display: flex; gap: 8px; }
+.tour-btn { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 18px; border: 0; border-radius: 999px; background: #5b5bd6; color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.tour-btn:hover { background: #4545c2; }
+.tour-btn--quiet { background: #fff; color: #0b1a33; box-shadow: inset 0 0 0 1px #d3dae5; }
+.tour-btn--quiet:hover { background: #f6f8fb; }
+.tour-btn:focus-visible, .tour-x:focus-visible { outline: 2px solid #5b5bd6; outline-offset: 2px; }
+@media (max-width: 560px) {
+  .tour[open] { align-items: flex-end; }
+  .tour-card { width: 100%; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); animation-name: tour-up; }
+  @keyframes tour-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .tour-art { height: 108px; }
+  .tour-copy { padding: 22px 22px 4px; }
+  .tour-title { font-size: 22px; }
+  .tour-foot { padding: 18px 22px 22px; }
+}

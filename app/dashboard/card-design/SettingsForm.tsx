@@ -511,9 +511,14 @@ export default function SettingsForm({ initial, rewardTiers, error, saved, previ
 
         {realQr && (
           <div className="phone-preview">
-            <span className="auth-sub">Scan with your phone — this is the real card, not a mockup:</span>
+            <span className="auth-sub">Scan with your phone&apos;s camera. This is the real card, only for you:</span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={realQr} alt="Scan to preview on your phone" width={160} height={160} />
+            {previewUrl && (
+              <a href={previewUrl} className="text-[14px] font-semibold text-[#5b5bd6] hover:text-[#4545c2]">
+                On your phone already? Open it on this phone
+              </a>
+            )}
           </div>
         )}
       </form>

@@ -2,18 +2,57 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { codeForAuthError, looksLikeEmail } from "@/lib/auth-messages";
+import { safeRedirectPath } from "@/lib/safe-redirect";
+import { rememberEmail, recalledEmail } from "@/lib/pending-email";
+import { requestOrigin } from "@/lib/site-url";
+
+function back(params: Record<string, string>): never {
+  const query = new URLSearchParams(params).toString();
+  redirect(`/login${query ? `?${query}` : ""}`);
+}
 
 export async function signIn(formData: FormData) {
-  const email = String(formData.get("email") || "").trim();
+  const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
-  const redirectTo = String(formData.get("redirectTo") || "/dashboard");
+  const redirectTo = safeRedirectPath(formData.get("redirectTo"));
+  const keep = redirectTo === "/dashboard" ? {} : { redirectTo };
+
+  if (email) rememberEmail(email);
+  if (!email || !password) back({ error: "missing_fields", ...keep });
+  if (!looksLikeEmail(email)) back({ error: "invalid_email", ...keep });
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-
-  if (error) {
-    redirect(`/login?error=${encodeURIComponent(error.message)}&redirectTo=${encodeURIComponent(redirectTo)}`);
+  let failure: string | null = null;
+  try {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) failure = codeForAuthError(error);
+  } catch {
+    failure = "unavailable";
   }
+  if (failure) back({ error: failure, ...keep });
 
   redirect(redirectTo);
+}
+
+/** "Send it again" from the log in page, for an account that isn't confirmed yet. */
+export async function resendConfirmation(formData: FormData) {
+  const email = String(formData.get("email") || recalledEmail()).trim().toLowerCase();
+  if (!looksLikeEmail(email)) back({ error: "invalid_email" });
+
+  const supabase = await createClient();
+  let failure: string | null = null;
+  try {
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: `${requestOrigin()}/auth/callback?next=/onboarding` },
+    });
+    if (error) failure = codeForAuthError(error);
+  } catch {
+    failure = "unavailable";
+  }
+  rememberEmail(email);
+  if (failure) back({ error: failure === "unknown" ? "email_rate_limit" : failure });
+  back({ notice: "resent" });
 }
