@@ -16,7 +16,7 @@ export async function signIn(formData: FormData) {
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
   const redirectTo = safeRedirectPath(formData.get("redirectTo"));
-  const keep = redirectTo === "/dashboard" ? {} : { redirectTo };
+  const keep: Record<string, string> = redirectTo === "/dashboard" ? {} : { redirectTo };
 
   if (email) rememberEmail(email);
   if (!email || !password) back({ error: "missing_fields", ...keep });
