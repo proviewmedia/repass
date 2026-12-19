@@ -3,10 +3,6 @@
     {
       "path": "/api/cron/keep-alive",
       "schedule": "0 9 * * *"
-    },
-    {
-      "path": "/api/cron/unpaid-followup",
-      "schedule": "0 16 * * *"
     }
   ]
 }
