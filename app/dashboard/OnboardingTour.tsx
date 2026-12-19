@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Gift, LayoutDashboard, Palette, Rocket, Smartphone, X, type LucideIcon } from "lucide-react";
 import { finishTour } from "./actions";
@@ -77,7 +77,6 @@ export default function OnboardingTour({
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [index, setIndex] = useState(initialStep);
-  const [, startTransition] = useTransition();
   const all = steps(businessName, price);
   const step = all[index];
   const last = index === all.length - 1;
@@ -88,11 +87,12 @@ export default function OnboardingTour({
 
   function close(goTo?: string) {
     ref.current?.close();
-    startTransition(async () => {
-      await finishTour().catch(() => undefined);
-      if (goTo) router.push(goTo);
-      else router.replace("/dashboard");
-    });
+    finishTour()
+      .catch(() => undefined)
+      .finally(() => {
+        if (goTo) router.push(goTo);
+        else router.replace("/dashboard");
+      });
   }
 
   const Icon = step.icon;
