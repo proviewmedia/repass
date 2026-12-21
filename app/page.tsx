@@ -276,7 +276,10 @@ export default async function Home() {
             </p>
           </div>
           <CardGallery cards={gallery} />
-          <p className="mk-fine">The shops above are made up for these examples.</p>
+          <p className="mk-fine">
+            The shops above are made up for these examples.{" "}
+            <Link href="/loyalty-programs">See how it works for your kind of shop</Link>.
+          </p>
         </div>
       </section>
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
 
-/** The top bar shared by the home page and the pricing page. */
+/** The top bar shared by every marketing page. */
 export function SiteNav() {
   return (
     <nav className="mk-nav">
@@ -29,7 +29,7 @@ export function SiteNav() {
   );
 }
 
-/** The footer shared by the home page and the pricing page. */
+/** The footer shared by every marketing page. */
 export function SiteFooter() {
   return (
     <footer className="mk-foot">
@@ -46,6 +46,15 @@ export function SiteFooter() {
               <a href="/#cards">Cards</a>
               <a href="/#product">Product</a>
               <Link href="/pricing">Pricing</Link>
+            </div>
+            <div>
+              <h4>Loyalty programs</h4>
+              <Link href="/loyalty-programs/coffee-shops">Coffee shops</Link>
+              <Link href="/loyalty-programs/barbershops">Barbershops</Link>
+              <Link href="/loyalty-programs/bakeries">Bakeries</Link>
+              <Link href="/loyalty-programs">All kinds of shops</Link>
+              <Link href="/digital-punch-card">Digital punch cards</Link>
+              <Link href="/college-station-bryan-tx">Bryan and College Station</Link>
             </div>
             <div>
               <h4>Account</h4>
