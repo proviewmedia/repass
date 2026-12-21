@@ -18,9 +18,9 @@ import {
 } from "./actions";
 
 export default async function ConnectionsPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: {
+  searchParams: Promise<{
     connected?: string;
     disconnected?: string;
     error?: string;
@@ -29,8 +29,9 @@ export default async function ConnectionsPage({
     online_orders?: string;
     /** Clover appends this when a merchant opens the app from their Clover dashboard. */
     merchant_id?: string;
-  };
+  }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const { supabase, business } = await getCurrentBusiness();
 
   const { data: connection } = await supabase

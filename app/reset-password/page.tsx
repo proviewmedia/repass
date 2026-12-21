@@ -9,7 +9,8 @@ import { updatePassword } from "./actions";
 export const metadata: Metadata = { title: "Pick a new password" };
 export const dynamic = "force-dynamic";
 
-export default async function ResetPasswordPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function ResetPasswordPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ error?: string }> }) {
+  const searchParams = await searchParamsPromise;
   const supabase = await createClient();
   const {
     data: { user },

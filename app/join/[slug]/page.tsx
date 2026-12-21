@@ -9,12 +9,14 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { isLive } from "@/lib/subscription";
 
 export default async function JoinPage({
-  params,
-  searchParams,
+  params: paramsPromise,
+  searchParams: searchParamsPromise,
 }: {
-  params: { slug: string };
-  searchParams: { error?: string };
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
+  const params = await paramsPromise;
+  const searchParams = await searchParamsPromise;
   const supabase = createAdminClient();
   const { data: business } = await supabase
     .from("businesses")

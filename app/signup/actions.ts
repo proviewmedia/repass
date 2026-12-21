@@ -14,7 +14,7 @@ export async function signUp(formData: FormData) {
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
 
-  if (email) rememberEmail(email);
+  if (email) await rememberEmail(email);
   if (!email || !password) back({ error: "missing_fields" });
   if (!looksLikeEmail(email)) back({ error: "invalid_email" });
   if (password.length < MIN_PASSWORD_LENGTH) back({ error: "weak_password" });
@@ -25,7 +25,7 @@ export async function signUp(formData: FormData) {
     result = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${requestOrigin()}/auth/callback?next=/onboarding` },
+      options: { emailRedirectTo: `${await requestOrigin()}/auth/callback?next=/onboarding` },
     });
   } catch {
     back({ error: "unavailable" });
@@ -51,7 +51,7 @@ export async function signUp(formData: FormData) {
 }
 
 export async function resendSignupEmail() {
-  const email = recalledEmail();
+  const email = await recalledEmail();
   if (!email) back({ error: "link_expired" });
 
   const supabase = await createClient();
@@ -60,19 +60,19 @@ export async function resendSignupEmail() {
     const { error } = await supabase.auth.resend({
       type: "signup",
       email,
-      options: { emailRedirectTo: `${requestOrigin()}/auth/callback?next=/onboarding` },
+      options: { emailRedirectTo: `${await requestOrigin()}/auth/callback?next=/onboarding` },
     });
     if (error) failure = codeForAuthError(error);
   } catch {
     failure = "unavailable";
   }
-  rememberEmail(email);
+  await rememberEmail(email);
   if (failure) back({ checkEmail: "1", error: failure === "unknown" ? "email_rate_limit" : failure });
   back({ checkEmail: "1", notice: "resent" });
 }
 
 /** "Use a different email" on the check your inbox screen. */
 export async function startOver() {
-  forgetEmail();
+  await forgetEmail();
   redirect("/signup");
 }

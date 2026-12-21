@@ -14,7 +14,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 export const metadata: Metadata = { title: "Console preview", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default function ConsolePreview({ searchParams }: { searchParams: { step?: string; tour?: string } }) {
+export default async function ConsolePreview({ searchParams: searchParamsPromise }: { searchParams: Promise<{ step?: string; tour?: string }> }) {
+  const searchParams = await searchParamsPromise;
   if (process.env.VERCEL_ENV === "production") notFound();
   const step = Math.min(4, Math.max(0, Number(searchParams.step) || 0));
   const name = "Little Ember Coffee";

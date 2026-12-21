@@ -9,7 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Set up your program" };
 
-export default async function OnboardingPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function OnboardingPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ error?: string }> }) {
+  const searchParams = await searchParamsPromise;
   // Someone who already set up a shop (for example, tapping the confirm link
   // a second time) goes to their dashboard instead of making a second one.
   const supabase = await createClient();

@@ -18,7 +18,7 @@ export async function signIn(formData: FormData) {
   const redirectTo = safeRedirectPath(formData.get("redirectTo"));
   const keep: Record<string, string> = redirectTo === "/dashboard" ? {} : { redirectTo };
 
-  if (email) rememberEmail(email);
+  if (email) await rememberEmail(email);
   if (!email || !password) back({ error: "missing_fields", ...keep });
   if (!looksLikeEmail(email)) back({ error: "invalid_email", ...keep });
 
@@ -37,7 +37,7 @@ export async function signIn(formData: FormData) {
 
 /** "Send it again" from the log in page, for an account that isn't confirmed yet. */
 export async function resendConfirmation(formData: FormData) {
-  const email = String(formData.get("email") || recalledEmail()).trim().toLowerCase();
+  const email = String(formData.get("email") || (await recalledEmail())).trim().toLowerCase();
   if (!looksLikeEmail(email)) back({ error: "invalid_email" });
 
   const supabase = await createClient();
@@ -46,13 +46,13 @@ export async function resendConfirmation(formData: FormData) {
     const { error } = await supabase.auth.resend({
       type: "signup",
       email,
-      options: { emailRedirectTo: `${requestOrigin()}/auth/callback?next=/onboarding` },
+      options: { emailRedirectTo: `${await requestOrigin()}/auth/callback?next=/onboarding` },
     });
     if (error) failure = codeForAuthError(error);
   } catch {
     failure = "unavailable";
   }
-  rememberEmail(email);
+  await rememberEmail(email);
   if (failure) back({ error: failure === "unknown" ? "email_rate_limit" : failure });
   back({ notice: "resent" });
 }

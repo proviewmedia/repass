@@ -14,8 +14,9 @@ const RESET_ERRORS: Record<string, string> = {
   link_expired: "That reset link has expired or was already used. Ask for a new one below.",
 };
 
-export default function ForgotPasswordPage({ searchParams }: { searchParams: { error?: string; sent?: string } }) {
-  const email = recalledEmail();
+export default async function ForgotPasswordPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ error?: string; sent?: string }> }) {
+  const searchParams = await searchParamsPromise;
+  const email = await recalledEmail();
   const error = (searchParams.error && RESET_ERRORS[searchParams.error]) || authErrorMessage(searchParams.error);
 
   if (searchParams.sent) {

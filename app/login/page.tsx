@@ -10,14 +10,15 @@ import { resendConfirmation, signIn } from "./actions";
 
 export const metadata: Metadata = { title: "Log in" };
 
-export default function LoginPage({
-  searchParams,
+export default async function LoginPage({
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { error?: string; notice?: string; redirectTo?: string };
+  searchParams: Promise<{ error?: string; notice?: string; redirectTo?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const error = authErrorMessage(searchParams.error);
   const notice = authNoticeMessage(searchParams.notice);
-  const email = recalledEmail();
+  const email = await recalledEmail();
   const redirectTo = safeRedirectPath(searchParams.redirectTo);
   const unconfirmed = searchParams.error === "email_not_confirmed";
   const wrongPassword = searchParams.error === "invalid_credentials";
