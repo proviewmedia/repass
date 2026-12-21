@@ -4,19 +4,14 @@ import { SiteFooter, SiteNav, arrow } from "@/components/marketing/SiteChrome";
 import { WalletCard } from "@/components/marketing/WalletCard";
 import { shopById, shopCard } from "@/components/marketing/shops";
 import { INDUSTRIES } from "@/components/marketing/industries";
-import { ClosingCta, JsonLd, breadcrumbs } from "@/components/marketing/SeoBlocks";
+import { ClosingCta, JsonLd, breadcrumbs, pageMeta } from "@/components/marketing/SeoBlocks";
 import "../site.css";
 
 const TITLE = "Loyalty programs for small businesses";
 const DESCRIPTION =
   "Customer loyalty programs for coffee shops, barbershops, bakeries, gyms, boutiques, and florists. Digital punch cards in Apple Wallet and Google Wallet.";
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/loyalty-programs" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/loyalty-programs", type: "website", siteName: "Repass Connect" },
-};
+export const metadata: Metadata = pageMeta({ title: TITLE, description: DESCRIPTION, path: "/loyalty-programs" });
 
 export default async function LoyaltyProgramsPage() {
   const cards = await Promise.all(INDUSTRIES.map((i) => shopCard(shopById(i.shopId))));

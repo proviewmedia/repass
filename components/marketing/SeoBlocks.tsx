@@ -1,10 +1,36 @@
 // Shared pieces for the search landing pages: the business type pages, the
 // Brazos Valley page, and the digital punch card guide.
 
+import type { Metadata } from "next";
 import Link from "next/link";
 import { arrow } from "@/components/marketing/SiteChrome";
 
 export const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://repassconnect.com";
+
+/**
+ * Title, description, canonical, Open Graph, and Twitter for one page. Set
+ * the share image and Twitter fields here explicitly: a page that sets its own
+ * openGraph would otherwise show the home page's Twitter title, and the share
+ * image is not reliably inherited from the root opengraph-image.
+ */
+export function pageMeta(opts: { title: string; description: string; path: string; type?: "website" | "article" }): Metadata {
+  const images = [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Repass Connect" }];
+  return {
+    title: opts.title,
+    description: opts.description,
+    alternates: { canonical: opts.path },
+    openGraph: {
+      type: opts.type ?? "website",
+      siteName: "Repass Connect",
+      locale: "en_US",
+      title: opts.title,
+      description: opts.description,
+      url: opts.path,
+      images,
+    },
+    twitter: { card: "summary_large_image", title: opts.title, description: opts.description, images: ["/opengraph-image"] },
+  };
+}
 
 /** One JSON-LD script tag. Content is authored in this repo, never user input. */
 export function JsonLd({ data }: { data: unknown }) {

@@ -12,6 +12,7 @@ import {
   SITE_URL,
   breadcrumbs,
   faqPage,
+  pageMeta,
 } from "@/components/marketing/SeoBlocks";
 import "../site.css";
 
@@ -24,12 +25,7 @@ const TITLE = "Customer loyalty program for College Station and Bryan, TX busine
 const DESCRIPTION =
   "Digital punch cards for Bryan and College Station shops, in Apple Wallet and Google Wallet. Works with Square, Clover, and Stripe. First month free.";
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: PATH },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PATH, type: "website", siteName: "Repass Connect" },
-};
+export const metadata: Metadata = pageMeta({ title: TITLE, description: DESCRIPTION, path: PATH });
 
 const FAQ = [
   {

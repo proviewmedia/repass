@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteNav } from "@/components/marketing/SiteChrome";
 import { INDUSTRIES } from "@/components/marketing/industries";
-import { ClosingCta, FaqSection, JsonLd, SITE_URL, breadcrumbs, faqPage } from "@/components/marketing/SeoBlocks";
+import { ClosingCta, FaqSection, JsonLd, SITE_URL, breadcrumbs, faqPage, pageMeta } from "@/components/marketing/SeoBlocks";
 import "../site.css";
 
 // A plain guide for the owner who is searching "digital punch card" or "how
@@ -15,12 +15,7 @@ const TITLE = "Digital punch cards: how to start a loyalty program at your shop"
 const DESCRIPTION =
   "What a digital punch card is, why paper cards stop working, how many stamps to ask for, and how to get customers to join. A guide for small business owners.";
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: PATH },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: PATH, type: "article", siteName: "Repass Connect" },
-};
+export const metadata: Metadata = pageMeta({ title: TITLE, description: DESCRIPTION, path: PATH, type: "article" });
 
 const FAQ = [
   {

@@ -5,7 +5,7 @@ import { SiteFooter, SiteNav, arrow } from "@/components/marketing/SiteChrome";
 import { WalletCard } from "@/components/marketing/WalletCard";
 import { shopById, shopCard } from "@/components/marketing/shops";
 import { INDUSTRIES, industryBySlug } from "@/components/marketing/industries";
-import { ClosingCta, FaqSection, JsonLd, PointTiles, breadcrumbs, faqPage } from "@/components/marketing/SeoBlocks";
+import { ClosingCta, FaqSection, JsonLd, PointTiles, breadcrumbs, faqPage, pageMeta } from "@/components/marketing/SeoBlocks";
 import "../../site.css";
 
 // Only the slugs in industries.ts exist; anything else is a 404 rather than a
@@ -19,13 +19,11 @@ export function generateStaticParams() {
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
   const industry = industryBySlug(params.slug);
   if (!industry) return {};
-  const path = `/loyalty-programs/${industry.slug}`;
-  return {
+  return pageMeta({
     title: industry.metaTitle,
     description: industry.metaDescription,
-    alternates: { canonical: path },
-    openGraph: { title: industry.metaTitle, description: industry.metaDescription, url: path, type: "website", siteName: "Repass Connect" },
-  };
+    path: `/loyalty-programs/${industry.slug}`,
+  });
 }
 
 export default async function IndustryPage({ params }: { params: { slug: string } }) {
