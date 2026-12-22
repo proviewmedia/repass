@@ -2,10 +2,11 @@ import { getCurrentBusiness } from "@/lib/current-business";
 import SettingsForm from "./SettingsForm";
 
 export default async function SettingsPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { error?: string; saved?: string; previewUrl?: string; addressNotFound?: string };
+  searchParams: Promise<{ error?: string; saved?: string; previewUrl?: string; addressNotFound?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const { supabase, business: currentBusiness } = await getCurrentBusiness();
 
   const { data: business } = await supabase

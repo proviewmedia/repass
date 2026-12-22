@@ -48,10 +48,11 @@ function SignageRow({
 }
 
 export default async function DashboardPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { error?: string; welcome?: string; checkout?: string; notice?: string; tour?: string };
+  searchParams: Promise<{ error?: string; welcome?: string; checkout?: string; notice?: string; tour?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const { supabase, business, user } = await getCurrentBusiness();
 
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -124,7 +125,7 @@ export default async function DashboardPage({
 
   // The sign-up link and QR codes are only shown once the shop is live; the
   // join and check-in pages are closed until then anyway.
-  const headersList = headers();
+  const headersList = await headers();
   const host = headersList.get("host");
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || (host ? `https://${host}` : "");
   const joinUrl = `${appUrl}/join/${business.slug}`;

@@ -24,7 +24,8 @@ function png(bytes: Buffer) {
   });
 }
 
-export async function GET(request: Request, { params }: { params: { businessId: string; kind: string } }) {
+export async function GET(request: Request, { params: paramsPromise }: { params: Promise<{ businessId: string; kind: string }> }) {
+  const params = await paramsPromise;
   if (!UUID.test(params.businessId)) return new NextResponse("Not found", { status: 404 });
 
   const { data: business } = await createAdminClient()

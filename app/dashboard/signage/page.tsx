@@ -6,10 +6,11 @@ import { saveReviewPoster } from "./actions";
 import type { PaperSize, ReviewPlatform, ReviewTheme } from "@/components/review-poster";
 
 export default async function SignagePage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { error?: string; saved?: string };
+  searchParams: Promise<{ error?: string; saved?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const supabase = await createClient();
   const {
     data: { user },

@@ -9,12 +9,14 @@ import { Alert } from "@/components/ui/alert";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 
 export default async function EditCustomerPage({
-  params,
-  searchParams,
+  params: paramsPromise,
+  searchParams: searchParamsPromise,
 }: {
-  params: { id: string };
-  searchParams: { error?: string; sent?: string; restored?: string };
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string; sent?: string; restored?: string }>;
 }) {
+  const params = await paramsPromise;
+  const searchParams = await searchParamsPromise;
   const supabase = await createClient();
   const {
     data: { user },

@@ -12,14 +12,14 @@ function back(params: Record<string, string>): never {
 
 export async function requestReset(formData: FormData) {
   const email = String(formData.get("email") || "").trim().toLowerCase();
-  if (email) rememberEmail(email);
+  if (email) await rememberEmail(email);
   if (!looksLikeEmail(email)) back({ error: "invalid_email" });
 
   const supabase = await createClient();
   let failure: string | null = null;
   try {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${requestOrigin()}/auth/callback?next=/reset-password`,
+      redirectTo: `${await requestOrigin()}/auth/callback?next=/reset-password`,
     });
     if (error) failure = codeForAuthError(error);
   } catch {

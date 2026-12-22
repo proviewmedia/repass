@@ -17,10 +17,11 @@ import PrintTrigger from "./PrintTrigger";
 // bled to the paper edge. Opened in its own tab so the print dialog never
 // swallows the dashboard behind it.
 export default async function PrintReviewPosterPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { paper?: string };
+  searchParams: Promise<{ paper?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const supabase = await createClient();
   const {
     data: { user },

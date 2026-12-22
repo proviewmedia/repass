@@ -16,7 +16,8 @@ export function generateStaticParams() {
   return INDUSTRIES.map((i) => ({ slug: i.slug }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+export async function generateMetadata({ params: paramsPromise }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await paramsPromise;
   const industry = industryBySlug(params.slug);
   if (!industry) return {};
   return pageMeta({
@@ -26,7 +27,8 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   });
 }
 
-export default async function IndustryPage({ params }: { params: { slug: string } }) {
+export default async function IndustryPage({ params: paramsPromise }: { params: Promise<{ slug: string }> }) {
+  const params = await paramsPromise;
   const industry = industryBySlug(params.slug);
   if (!industry) notFound();
 

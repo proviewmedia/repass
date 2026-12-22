@@ -10,7 +10,8 @@ import { notConfigured, pkpassResponse } from "@/lib/apple-pass/respond";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function GET(_request: Request, { params }: { params: { serialNumber: string } }) {
+export async function GET(_request: Request, { params: paramsPromise }: { params: Promise<{ serialNumber: string }> }) {
+  const params = await paramsPromise;
   if (!getAppleWalletConfig()) return notConfigured();
 
   const pass = await loadApplePass(params.serialNumber);

@@ -7,8 +7,8 @@ import { cookies } from "next/headers";
 // Never holds a password.
 const NAME = "rp_email";
 
-export function rememberEmail(email: string) {
-  cookies().set(NAME, email, {
+export async function rememberEmail(email: string) {
+  (await cookies()).set(NAME, email, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -17,10 +17,10 @@ export function rememberEmail(email: string) {
   });
 }
 
-export function recalledEmail(): string {
-  return cookies().get(NAME)?.value ?? "";
+export async function recalledEmail(): Promise<string> {
+  return (await cookies()).get(NAME)?.value ?? "";
 }
 
-export function forgetEmail() {
-  cookies().delete(NAME);
+export async function forgetEmail() {
+  (await cookies()).delete(NAME);
 }

@@ -10,9 +10,10 @@ import { notConfigured } from "@/lib/apple-pass/respond";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type Params = { params: { deviceLibraryIdentifier: string; passTypeIdentifier: string; serialNumber: string } };
+type Params = { params: Promise<{ deviceLibraryIdentifier: string; passTypeIdentifier: string; serialNumber: string }> };
 
-export async function POST(request: NextRequest, { params }: Params) {
+export async function POST(request: NextRequest, { params: paramsPromise }: Params) {
+  const params = await paramsPromise;
   if (!getAppleWalletConfig()) return notConfigured();
 
   const pass = await authenticatePassRequest(
@@ -40,7 +41,8 @@ export async function POST(request: NextRequest, { params }: Params) {
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: Params) {
+export async function DELETE(request: NextRequest, { params: paramsPromise }: Params) {
+  const params = await paramsPromise;
   if (!getAppleWalletConfig()) return notConfigured();
 
   const pass = await authenticatePassRequest(

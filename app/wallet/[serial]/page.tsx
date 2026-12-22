@@ -27,9 +27,10 @@ async function googleLinkFor(customerId: string | null): Promise<string | null> 
   return data?.google_save_url ?? null;
 }
 
-export default async function WalletPassPage({ params }: { params: { serial: string } }) {
+export default async function WalletPassPage({ params: paramsPromise }: { params: Promise<{ serial: string }> }) {
+  const params = await paramsPromise;
   const pass = await loadApplePass(params.serial);
-  const userAgent = headers().get("user-agent") || "";
+  const userAgent = (await headers()).get("user-agent") || "";
   const isAndroid = /android/i.test(userAgent);
   // Phones get their own wallet's button. A computer gets both, since either
   // save link works from a desktop browser (Google's opens on the web, and

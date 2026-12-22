@@ -19,7 +19,8 @@ export const runtime = "nodejs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function GET(request: Request, { params }: { params: { businessId: string } }) {
+export async function GET(request: Request, { params: paramsPromise }: { params: Promise<{ businessId: string }> }) {
+  const params = await paramsPromise;
   if (!UUID.test(params.businessId)) return new NextResponse("Not found", { status: 404 });
 
   const balanceParam = Number(new URL(request.url).searchParams.get("b") || 0);

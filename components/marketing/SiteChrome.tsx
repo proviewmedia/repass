@@ -13,9 +13,9 @@ export function SiteNav() {
           </span>
         </Link>
         <div className="mk-nav-links">
-          <a href="/#how">How it works</a>
-          <a href="/#cards">Cards</a>
-          <a href="/#product">Product</a>
+          <Link href="/#how">How it works</Link>
+          <Link href="/#cards">Cards</Link>
+          <Link href="/#product">Product</Link>
           <Link href="/pricing">Pricing</Link>
           <Link href="/login" className="mk-nav-quiet">
             Log in
@@ -42,9 +42,9 @@ export function SiteFooter() {
           <div className="mk-foot-cols">
             <div>
               <h4>Repass</h4>
-              <a href="/#how">How it works</a>
-              <a href="/#cards">Cards</a>
-              <a href="/#product">Product</a>
+              <Link href="/#how">How it works</Link>
+              <Link href="/#cards">Cards</Link>
+              <Link href="/#product">Product</Link>
               <Link href="/pricing">Pricing</Link>
             </div>
             <div>

@@ -9,14 +9,15 @@ import { resendSignupEmail, signUp, startOver } from "./actions";
 
 export const metadata: Metadata = { title: "Create your account" };
 
-export default function SignupPage({
-  searchParams,
+export default async function SignupPage({
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { error?: string; notice?: string; checkEmail?: string };
+  searchParams: Promise<{ error?: string; notice?: string; checkEmail?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const error = authErrorMessage(searchParams.error);
   const notice = authNoticeMessage(searchParams.notice);
-  const email = recalledEmail();
+  const email = await recalledEmail();
 
   if (searchParams.checkEmail) {
     return (
