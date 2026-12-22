@@ -1,63 +1,62 @@
+import type { Metadata } from "next";
 import { createBusiness } from "./actions";
 import ColorPresetField from "./ColorPresetField";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert } from "@/components/ui/alert";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { AuthMessage, AuthShell } from "@/components/auth/AuthShell";
+import { AuthField, AuthSubmit } from "@/components/auth/AuthFields";
 import RewardCostHelp from "@/components/reward-cost-help";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 
-export default function OnboardingPage({ searchParams }: { searchParams: { error?: string } }) {
+export const metadata: Metadata = { title: "Set up your program" };
+
+export default async function OnboardingPage({ searchParams: searchParamsPromise }: { searchParams: Promise<{ error?: string }> }) {
+  const searchParams = await searchParamsPromise;
+  // Someone who already set up a shop (for example, tapping the confirm link
+  // a second time) goes to their dashboard instead of making a second one.
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login?redirectTo=/onboarding");
+  const { data: existing } = await supabase.from("businesses").select("id").eq("owner_user_id", user.id).maybeSingle();
+  if (existing) redirect("/dashboard");
+
   return (
-    <main className="auth-page">
-      <div className="wrap auth-wrap">
-        <Card className="w-full max-w-[480px]">
-          <CardHeader>
-            <CardTitle className="text-2xl">Set up your program</CardTitle>
-            <CardDescription>This takes about a minute. You can change any of this later.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form action={createBusiness} className="flex flex-col gap-4">
-              {searchParams.error && <Alert variant="destructive">{searchParams.error}</Alert>}
+    <AuthShell
+      title="Set up your program"
+      subtitle="This takes about a minute. You can change any of it later."
+      aside="setup"
+      step={0}
+      wide
+    >
+      {searchParams.error && <AuthMessage tone="error">{searchParams.error}</AuthMessage>}
+      <form action={createBusiness}>
+        <AuthField label="Business name" type="text" name="name" required placeholder="Café Lumen" autoFocus />
 
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="name">Business name</Label>
-                <Input id="name" type="text" name="name" required placeholder="Café Lumen" />
-              </div>
+        <div className="au-field">
+          <label className="au-label" htmlFor="slug">
+            Sign up page link
+          </label>
+          <div className="slug-input">
+            <span>repassconnect.com/join/</span>
+            <input id="slug" type="text" name="slug" placeholder="cafe-lumen" pattern="[a-z0-9-]*" />
+          </div>
+          <span className="au-hint">Leave it empty and we&apos;ll make one from your business name.</span>
+        </div>
 
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="slug">Sign-up page URL</Label>
-                <div className="slug-input">
-                  <span>repass.app/join/</span>
-                  <input id="slug" type="text" name="slug" placeholder="cafe-lumen" pattern="[a-z0-9-]*" />
-                </div>
-              </div>
+        <ColorPresetField />
 
-              <ColorPresetField />
+        <div className="au-grid2">
+          <AuthField label="Points per visit" type="number" name="pointsPerAction" defaultValue={1} min={1} required />
+          <AuthField label="Points for a reward" type="number" name="rewardThreshold" defaultValue={10} min={1} required />
+        </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="pointsPerAction">Points per visit</Label>
-                  <Input id="pointsPerAction" type="number" name="pointsPerAction" defaultValue={1} min={1} required />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="rewardThreshold">Points for a reward</Label>
-                  <Input id="rewardThreshold" type="number" name="rewardThreshold" defaultValue={10} min={1} required />
-                </div>
-              </div>
+        <AuthField label="What the reward is" type="text" name="rewardDescription" defaultValue="A free item" required />
 
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="rewardDescription">What the reward is</Label>
-                <Input id="rewardDescription" type="text" name="rewardDescription" defaultValue="A free item" required />
-              </div>
+        <RewardCostHelp />
 
-              <RewardCostHelp />
-
-              <Button type="submit">Create my card</Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    </main>
+        <AuthSubmit pendingText="Creating your card">Create my card</AuthSubmit>
+      </form>
+    </AuthShell>
   );
 }

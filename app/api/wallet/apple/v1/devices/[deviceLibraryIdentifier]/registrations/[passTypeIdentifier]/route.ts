@@ -9,9 +9,10 @@ import { notConfigured } from "@/lib/apple-pass/respond";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type Params = { params: { deviceLibraryIdentifier: string; passTypeIdentifier: string } };
+type Params = { params: Promise<{ deviceLibraryIdentifier: string; passTypeIdentifier: string }> };
 
-export async function GET(request: NextRequest, { params }: Params) {
+export async function GET(request: NextRequest, { params: paramsPromise }: Params) {
+  const params = await paramsPromise;
   if (!getAppleWalletConfig()) return notConfigured();
 
   const search = request.nextUrl.searchParams;

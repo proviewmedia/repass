@@ -2,11 +2,12 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 
-export default function JoinSuccessPage({
-  searchParams,
+export default async function JoinSuccessPage({
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { shareUrl?: string; name?: string };
+  searchParams: Promise<{ shareUrl?: string; name?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   if (!searchParams.shareUrl) {
     return (
       <main className="auth-page">

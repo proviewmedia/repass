@@ -8,14 +8,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { isLive } from "@/lib/subscription";
 
 export default async function CheckinPage({
-  params,
-  searchParams,
+  params: paramsPromise,
+  searchParams: searchParamsPromise,
 }: {
-  params: { slug: string };
-  searchParams: { error?: string; success?: string; points?: string; alreadyCheckedIn?: string; emailed?: string };
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ error?: string; success?: string; points?: string; alreadyCheckedIn?: string; emailed?: string }>;
 }) {
+  const params = await paramsPromise;
+  const searchParams = await searchParamsPromise;
   const supabase = createAdminClient();
   const { data: business } = await supabase
     .from("businesses")
@@ -39,7 +42,7 @@ export default async function CheckinPage({
       ? `Earn a point every visit. Redeem for ${tiers.map((t) => `${t.points_cost} pts: ${t.label}`).join(", ")}.`
       : "Earn a point every visit.";
 
-  const closed = business!.subscription_status !== "active";
+  const closed = !isLive(business!.subscription_status);
 
   const cookieStore = await cookies();
   const customerId = cookieStore.get(checkinCookieName(business!.id))?.value;

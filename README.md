@@ -5,9 +5,9 @@ points rule, and its customers get a branded loyalty card issued straight to App
 or Google Wallet — no app to download. Points are status only (no cash value); redemption
 is always a discount or item the business grants.
 
-Repass is a subscription SaaS ($49/month per business) built on top of the
-[WalletWallet](https://www.walletwallet.dev/docs/) API, which handles all Apple/Google
-Wallet certs, signing, and push delivery — Repass owns the business dashboard, the
+Repass is a subscription SaaS ($24.99 a month or $249 a year per location). Repass signs
+its own Apple Wallet passes and issues its own Google Wallet cards (see
+`docs/apple-wallet.md` and `docs/google-wallet.md`), and owns the business dashboard, the
 points/rules logic, the customer database, and billing.
 
 ## Stack
@@ -16,14 +16,14 @@ points/rules logic, the customer database, and billing.
 - **Supabase** — Postgres database + Auth for business owners (RLS-scoped per business)
 - **Stripe** — subscription billing for business owners
 - **Resend** — transactional email
-- **WalletWallet** — Apple/Google Wallet pass issuance and live updates
+- **Apple Wallet and Google Wallet** — cards Repass issues and updates itself
 
 ## MVP flow
 
 1. A business signs up (`/signup`), sets a points rule (`/onboarding`: points per visit,
    points needed for a reward, what the reward is), and subscribes via Stripe Checkout.
 2. Their public join page (`/join/[slug]`) lets a customer sign up with just their name;
-   this issues a WalletWallet pass and shows an Add to Wallet button.
+   this issues the Apple and Google cards and shows the official Add to Wallet badges.
 3. The business dashboard (`/dashboard`) lists customers with an **Add a point** button.
    Clicking it updates the customer's balance in Supabase and pushes a live update to
    their installed Wallet pass — including a special lock-screen banner the moment they
@@ -42,10 +42,8 @@ points/rules logic, the customer database, and billing.
      mode create a matching test-mode price and swap the ID locally.
    - `STRIPE_WEBHOOK_SECRET` — run `stripe listen --forward-to localhost:3000/api/webhooks/stripe`
      locally, or create a webhook endpoint in the dashboard pointed at your deployed URL.
-   - `WALLETWALLET_API_KEY` — from your WalletWallet account. New accounts get Pro-tier
-     features (custom logo/color) for a 30-day trial, then revert to Free — since a
-     custom logo per business is core to the pitch, plan to be on Pro or better before
-     real launch.
+   - Apple and Google Wallet settings, listed in `docs/apple-wallet.md` and
+     `docs/google-wallet.md`.
    - `RESEND_API_KEY` and `RESEND_FROM_EMAIL` — from your Resend account; the from
      address needs a verified sending domain before it can reach real customers.
 3. `npm run dev` and open http://localhost:3000
@@ -56,7 +54,3 @@ points/rules logic, the customer database, and billing.
   `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.example`).
 - The live Stripe product/price ($49/month) is already created on the connected account.
   A webhook endpoint still needs to be created against wherever this is deployed.
-- `lib/wallet.ts` is built directly against WalletWallet's documented API contract (see
-  `docs/walletwallet.md`), but hasn't been exercised against a live pass end-to-end from
-  this environment — verify a full create → update → revoke cycle once deployed somewhere
-  with outbound access to `api.walletwallet.dev`.

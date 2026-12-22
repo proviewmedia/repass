@@ -7,6 +7,7 @@ import { BUSINESS_BRANDING_COLUMNS } from "@/lib/wallet";
 import { provisionCustomerPass } from "@/lib/customer-provisioning";
 import { sendWalletLinkEmail } from "@/lib/resend";
 import { checkinCookieName } from "@/lib/checkin";
+import { isLive } from "@/lib/subscription";
 
 export async function joinProgram(slug: string, formData: FormData) {
   const firstName = String(formData.get("firstName") || "").trim();
@@ -31,7 +32,7 @@ export async function joinProgram(slug: string, formData: FormData) {
     .eq("slug", slug)
     .single();
 
-  if (!business || business.subscription_status !== "active") {
+  if (!business || !isLive(business.subscription_status)) {
     redirect(`/join/${slug}?error=${encodeURIComponent("This program isn't accepting new members right now.")}`);
   }
 

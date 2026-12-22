@@ -4,10 +4,11 @@ import { Alert } from "@/components/ui/alert";
 import RewardsForm from "./RewardsForm";
 
 export default async function RewardsPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { saved?: string; error?: string };
+  searchParams: Promise<{ saved?: string; error?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const { supabase, business } = await getCurrentBusiness();
 
   const { data: tiers } = await supabase

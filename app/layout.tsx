@@ -12,9 +12,9 @@ const poppins = Poppins({
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://repassconnect.com";
 
-const TITLE = "Repass Connect: Wallet loyalty and membership programs for local businesses";
+const TITLE = "Digital loyalty and punch cards for small businesses | Repass Connect";
 const DESCRIPTION =
-  "Digital loyalty cards that live in Apple Wallet and Google Wallet. No app for your customers to download. Connects to Square, Clover, and Stripe so points add themselves. $49 a month, no transaction fees.";
+  "Build loyal customers with a digital punch card in Apple Wallet and Google Wallet. Square, Clover, and Stripe sales add the stamps. $24.99 a month, first month free.";
 
 export const metadata: Metadata = {
   // Required for Next.js to resolve the relative URLs below into absolute
@@ -30,15 +30,18 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   applicationName: "Repass Connect",
   keywords: [
+    "customer loyalty program for small business",
+    "digital punch card",
     "digital loyalty card",
+    "punch card app",
     "Apple Wallet loyalty card",
     "Google Wallet loyalty card",
-    "loyalty program for small business",
-    "stamp card app",
     "coffee shop loyalty program",
+    "rewards program for small business",
     "Square loyalty integration",
     "Clover loyalty integration",
-    "punch card replacement",
+    "loyalty program College Station TX",
+    "loyalty program Bryan TX",
   ],
   authors: [{ name: "CV Management Solutions, LLC" }],
   creator: "CV Management Solutions, LLC",

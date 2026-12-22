@@ -62,26 +62,7 @@ export function requireGoogleWalletConfig(): GoogleWalletConfig {
   return config;
 }
 
-/**
- * Whether new cards for this business should get an in-house Google Wallet
- * card.
- *
- * Off unless GOOGLE_WALLET_ENABLED is "true", so today's behavior (Google
- * cards from WalletWallet) stays exactly as it is. The optional
- * GOOGLE_WALLET_PILOT_BUSINESS_IDS (comma separated business ids) limits it
- * to a few shops while testing. Cards already issued keep whichever provider
- * made them.
- */
-export function usesInHouseGooglePasses(businessId: string): boolean {
-  if ((process.env.GOOGLE_WALLET_ENABLED || "").trim().toLowerCase() !== "true") return false;
-  if (!getGoogleWalletConfig()) {
-    console.warn("[google-wallet] GOOGLE_WALLET_ENABLED is true but the Google config is incomplete; using WalletWallet for Google instead");
-    return false;
-  }
-
-  const pilot = (process.env.GOOGLE_WALLET_PILOT_BUSINESS_IDS || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return pilot.length === 0 || pilot.includes(businessId);
+/** Whether Repass can issue Google Wallet cards (every setting is present). */
+export function googleWalletConfigured(): boolean {
+  return getGoogleWalletConfig() !== null;
 }

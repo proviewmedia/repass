@@ -22,7 +22,7 @@ async function requireOwnedCustomer(customerId: string, options: { includeRemove
   let query = supabase
     .from("customers")
     .select(
-      `id, first_name, last_name, email, business_id, points_balance, last_notification, walletwallet_serial, apple_pass_serial, google_wallet_object_id, share_url, removed_at, businesses!inner(owner_user_id, ${BUSINESS_BRANDING_COLUMNS})`,
+      `id, first_name, last_name, email, business_id, points_balance, last_notification, apple_pass_serial, google_wallet_object_id, share_url, removed_at, businesses!inner(owner_user_id, ${BUSINESS_BRANDING_COLUMNS})`,
     )
     .eq("id", customerId);
 
@@ -40,7 +40,6 @@ async function requireOwnedCustomer(customerId: string, options: { includeRemove
     business_id: string;
     points_balance: number;
     last_notification: string;
-    walletwallet_serial: string | null;
     apple_pass_serial: string | null;
     google_wallet_object_id: string | null;
     share_url: string | null;
@@ -92,9 +91,8 @@ export async function resendWalletLink(customerId: string) {
 }
 
 // Brings back a customer who was removed. A new pass has to be issued because
-// removeCustomer revokes the old one (a hard DELETE at WalletWallet, or a
-// voided in house Apple pass), which leaves the stored share_url pointing at
-// nothing. The points balance is
+// removeCustomer voids the old Apple and Google cards, which leaves the
+// stored share_url pointing at nothing. The points balance is
 // carried over untouched: the row was never deleted, only marked.
 export async function restoreCustomer(customerId: string) {
   const { supabase, customer } = await requireOwnedCustomer(customerId, { includeRemoved: true });

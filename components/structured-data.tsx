@@ -7,7 +7,7 @@
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://repassconnect.com";
 
-const FAQ: Array<{ q: string; a: string }> = [
+export const FAQ: Array<{ q: string; a: string }> = [
   {
     q: "Do my customers have to download anything?",
     a: "No. Apple Wallet and Google Wallet are already on their phone. They tap a link, the card is added, and that is the whole setup.",
@@ -31,6 +31,10 @@ const FAQ: Array<{ q: string; a: string }> = [
   {
     q: "Does the card update itself?",
     a: "Yes. A balance change pushes straight to the card in their wallet, and crossing a reward sends a notification to their lock screen. You never ask anyone to re download anything.",
+  },
+  {
+    q: "Can I try it before I pay?",
+    a: "Yes. Set up your card, design it, and send it to your own phone for free. When you go live and open the card to your customers, your first month is free.",
   },
   {
     q: "What happens if I cancel?",
@@ -71,7 +75,7 @@ export function StructuredData() {
         publisher: { "@id": `${SITE_URL}/#organization` },
         offers: {
           "@type": "Offer",
-          price: "49.00",
+          price: "24.99",
           priceCurrency: "USD",
           // One flat plan, which is the actual pricing and also the thing that
           // differentiates it from competitors who take a cut per transaction.

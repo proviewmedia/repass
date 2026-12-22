@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
-export default async function AdminBusinessPage({ params }: { params: { id: string } }) {
+export default async function AdminBusinessPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
+  const params = await paramsPromise;
   const supabase = await createClient();
   const {
     data: { user },

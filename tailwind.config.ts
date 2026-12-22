@@ -15,7 +15,7 @@ const config: Config = {
         background: "var(--bg)",
         foreground: "var(--text)",
         "foreground-soft": "var(--text-soft)",
-        primary: { DEFAULT: "var(--text)", foreground: "#ffffff" },
+        primary: { DEFAULT: "var(--primary)", foreground: "#ffffff" },
         secondary: { DEFAULT: "var(--alt)", foreground: "var(--text)" },
         muted: { DEFAULT: "var(--alt)", foreground: "var(--muted)" },
         accent: { DEFAULT: "var(--alt)", foreground: "var(--text)" },

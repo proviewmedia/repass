@@ -1,30 +1,31 @@
 # In-house Apple Wallet passes
 
-Repass can sign Apple Wallet passes itself under its own Apple developer
-account instead of going through WalletWallet. It is off by default: until
-`WALLET_PASS_PROVIDER=apple` is set, every code path behaves exactly as before.
+Repass signs Apple Wallet passes itself under its own Apple developer
+account. Every customer card is one of these, so the Apple settings below are
+required: without them, issuing a card fails with an error naming what is
+missing.
 
 ## How it works
 
 - `lib/passes.ts` is the single place that issues, updates and revokes a
-  customer's card. Call sites no longer talk to WalletWallet directly.
-- New cards for a business that uses in-house passes get two passes:
-  - an Apple pass Repass signs (`apple_passes` table, serial saved in
-    `customers.apple_pass_serial`), and
-  - the usual WalletWallet pass (`customers.walletwallet_serial`), kept only so
-    Android customers still get a Google Wallet card from WalletWallet.
+  customer's card.
+- Every new card is an Apple pass Repass signs (`apple_passes` table, serial
+  saved in `customers.apple_pass_serial`), plus Repass's own Google Wallet
+  card (see `docs/google-wallet.md`).
 - The customer's link (`customers.share_url`) becomes
   `<NEXT_PUBLIC_APP_URL>/wallet/<serial>`. That page offers Add to Apple Wallet
-  on iPhone and Mac, and Save to Google Wallet on Android.
-- Every update sends the full card spec (the same `buildPassBody` output used
-  for WalletWallet). An identical spec is a no-op. A changed spec bumps
+  on iPhone and Mac, and Add to Google Wallet on Android, using the official
+  badges in `public/wallet-badges/`.
+- Every update sends the full card spec (the `buildPassBody` output in
+  `lib/wallet.ts`). An identical spec is a no-op. A changed spec bumps
   `apple_passes.updated_at` and sends an APNs push to every device holding the
   pass. The device then calls the web service below and gets the new pass,
   which shows the "You now have N points" and reward unlocked banners.
-- Cards issued before the switch keep updating through WalletWallet. Nothing
-  is migrated automatically.
+- WalletWallet, the old provider, has been removed. Test cards it issued
+  before the switch no longer update. `customers.walletwallet_serial` and
+  `businesses.preview_serial` are left in the database, unused.
 - Revoking (removing a customer) voids the Apple pass, which greys it out in
-  Wallet, and deletes the WalletWallet pass as before.
+  Wallet, and voids the Google card.
 
 ### Card design
 
@@ -55,9 +56,7 @@ built before this layout existed keep the old one until their next update.
   location (looked up with OpenStreetMap Nominatim on save). iOS decides when
   to suggest the card and may show its own wording.
 
-WalletWallet cards keep buildPassBody's layout. Rewards page changes refresh
-Apple cards right away; WalletWallet cards still pick them up on the next
-points change.
+Rewards page changes refresh every card right away.
 
 Shop details need migration `20261217130000_card_details.sql` (six optional
 `card_*` columns on `businesses`). Apply it before deploying this code,
@@ -97,18 +96,16 @@ PEM file (easier in Vercel). Never commit them.
 
 | Name | Required | What it is |
 |---|---|---|
-| `WALLET_PASS_PROVIDER` | no | `walletwallet` (default) or `apple` |
-| `APPLE_PASS_PILOT_BUSINESS_IDS` | no | Comma separated business ids. When set, only these shops get in-house Apple cards |
-| `APPLE_PASS_TYPE_IDENTIFIER` | yes for apple | The Pass Type ID, e.g. `pass.com.repassconnect.loyalty` |
-| `APPLE_TEAM_IDENTIFIER` | yes for apple | 10 character Team ID from the Apple developer Membership page |
-| `APPLE_PASS_CERT` | yes for apple | Pass Type ID certificate, PEM |
-| `APPLE_PASS_KEY` | yes for apple | Private key for that certificate, PEM |
+| `APPLE_PASS_TYPE_IDENTIFIER` | yes | The Pass Type ID, e.g. `pass.com.repassconnect.loyalty` |
+| `APPLE_TEAM_IDENTIFIER` | yes | 10 character Team ID from the Apple developer Membership page |
+| `APPLE_PASS_CERT` | yes | Pass Type ID certificate, PEM |
+| `APPLE_PASS_KEY` | yes | Private key for that certificate, PEM |
 | `APPLE_PASS_KEY_PASSPHRASE` | no | Only if the key is encrypted |
-| `APPLE_WWDR_CERT` | yes for apple | Apple WWDR intermediate certificate (G4), PEM |
+| `APPLE_WWDR_CERT` | yes | Apple WWDR intermediate certificate (G4), PEM |
 | `APPLE_PASS_WEB_SERVICE_BASE_URL` | no | Overrides `NEXT_PUBLIC_APP_URL` for the web service and hosted page |
 
-If `WALLET_PASS_PROVIDER=apple` is set but any required value is missing, the
-app quietly keeps using WalletWallet for new cards.
+If any required value is missing, issuing a card fails and the function log
+names the missing settings (never their values).
 
 ## Setup steps (owner)
 
@@ -141,10 +138,8 @@ app quietly keeps using WalletWallet for new cards.
    base64 -i wwdr.pem | pbcopy        # paste as APPLE_WWDR_CERT
    ```
 
-7. Add the env vars above in Vercel, with `WALLET_PASS_PROVIDER=apple` and
-   `APPLE_PASS_PILOT_BUSINESS_IDS` set to a test business first.
-8. Test on a real iPhone: join the test business, add the card, award a point
+7. Add the env vars above in Vercel and redeploy.
+8. Test on a real iPhone: join a test business, add the card, award a point
    from the dashboard, and check the lock screen banner and the updated card.
-   Then remove the pilot list to turn it on for every shop.
 
 Delete the local `.p12` and `.pem` files once they are in Vercel.

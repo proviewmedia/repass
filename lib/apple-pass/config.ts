@@ -92,26 +92,3 @@ export function requireAppleWalletConfig(): AppleWalletConfig {
   }
   return config;
 }
-
-/**
- * Whether new passes for this business should be issued in house.
- *
- * WALLET_PASS_PROVIDER defaults to "walletwallet", which keeps today's
- * behavior exactly. Set it to "apple" to issue Apple passes in house. The
- * optional APPLE_PASS_PILOT_BUSINESS_IDS (comma separated business ids)
- * limits that to a few shops while testing. Passes already issued keep
- * whichever provider made them.
- */
-export function usesInHouseApplePasses(businessId: string): boolean {
-  if ((process.env.WALLET_PASS_PROVIDER || "walletwallet").trim().toLowerCase() !== "apple") return false;
-  if (!getAppleWalletConfig()) {
-    console.warn("[apple-wallet] WALLET_PASS_PROVIDER is apple but the Apple config is incomplete; issuing a WalletWallet card instead");
-    return false;
-  }
-
-  const pilot = (process.env.APPLE_PASS_PILOT_BUSINESS_IDS || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return pilot.length === 0 || pilot.includes(businessId);
-}

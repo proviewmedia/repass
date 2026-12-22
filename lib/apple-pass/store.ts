@@ -3,8 +3,7 @@
 // step. Uses the service role client, so it must only run on the server.
 //
 // Every pass stores the full spec it was last built from (the same object
-// buildPassBody makes for WalletWallet). Updates mirror WalletWallet's PUT:
-// send the whole spec, an identical spec is a no-op, a changed spec bumps
+// buildPassBody makes in lib/wallet.ts). Updates send the whole spec, an identical spec is a no-op, a changed spec bumps
 // updated_at and pushes to every registered device.
 
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "crypto";
