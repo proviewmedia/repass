@@ -22,11 +22,17 @@ export default async function LoginPage({
   const redirectTo = safeRedirectPath(searchParams.redirectTo);
   const unconfirmed = searchParams.error === "email_not_confirmed";
   const wrongPassword = searchParams.error === "invalid_credentials";
+  // Arriving from a Shopify install link: say why we're asking them to log in.
+  const finishingShopify = redirectTo.startsWith("/api/shopify/connect");
 
   return (
     <AuthShell
       title="Log in to Repass"
-      subtitle="Welcome back. Your card, customers and rewards are right where you left them."
+      subtitle={
+        finishingShopify
+          ? "Log in to Repass Connect to finish connecting your Shopify store."
+          : "Welcome back. Your card, customers and rewards are right where you left them."
+      }
       footer={
         <>
           New to Repass? <Link href="/signup">Create an account</Link>

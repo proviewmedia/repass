@@ -334,25 +334,31 @@ export default async function ConnectionsPage({
                   </div>
                 </div>
               ) : (
-                <form action="/api/shopify/connect" method="get" className="flex flex-wrap items-center gap-2">
-                  <label htmlFor="shopify-shop" className="sr-only">
-                    Your Shopify store address
-                  </label>
-                  <Input
-                    id="shopify-shop"
-                    name="shop"
-                    required
-                    placeholder="your-store.myshopify.com"
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    className="h-9 w-full max-w-xs"
-                  />
-                  <Button type="submit" size="sm" className="rounded-full">
-                    <PlugZap className="h-4 w-4" />
-                    Connect Shopify
-                  </Button>
-                </form>
+                <div className="flex flex-col gap-2">
+                  <p className="text-[13.5px] text-muted-foreground">
+                    Got an install link from us? Open it while you&apos;re signed in to your Shopify admin. Or enter your
+                    store address here.
+                  </p>
+                  <form action="/api/shopify/connect" method="get" className="flex flex-wrap items-center gap-2">
+                    <label htmlFor="shopify-shop" className="sr-only">
+                      Your Shopify store address
+                    </label>
+                    <Input
+                      id="shopify-shop"
+                      name="shop"
+                      required
+                      placeholder="your-store.myshopify.com"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      className="h-9 w-full max-w-xs"
+                    />
+                    <Button type="submit" size="sm" className="rounded-full">
+                      <PlugZap className="h-4 w-4" />
+                      Connect Shopify
+                    </Button>
+                  </form>
+                </div>
               )}
             </CardContent>
           </Card>
