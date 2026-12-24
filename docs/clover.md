@@ -1,5 +1,20 @@
 # Clover
 
+## Where we left off (2026-12-24)
+
+Waiting on Clover to verify the developer account (submitted 2026-10-08).
+Emailed developer-relations@devrel.clover.com on 2026-12-24 from the Clover
+login address; the auto reply said January 4, 2027 at the earliest. No answer by
+about January 8: reply to that email, then resubmit from Developer Settings
+(the owner does this, it accepts Clover's agreement).
+
+- Production app: `15WAC2SCE1VAY`, draft. Addresses, permissions, webhook (App
+  and Payments), listing text and categories are saved.
+- Billing code: written, off (`CLOVER_BILLING`), never tried on a real payment.
+- After verification: bank account, then the $35.99 tier with a 30 day trial.
+- Still needed: support phone, icon upload, cover image, screenshots, video.
+- Last: submit the app.
+
 One app serves every shop. No app per shop is needed.
 
 ## App settings (same in test and production)
