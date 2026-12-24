@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import { trialDays } from "@/lib/subscription";
 import { CLOVER_LAUNCH_COOKIE, cloverBillingEnabled, isCloverMerchantId } from "@/lib/clover-billing";
@@ -59,7 +60,13 @@ export async function GET(request: NextRequest) {
       metadata: { businessId: business.id },
     });
     customerId = customer.id;
-    await supabase.from("businesses").update({ stripe_customer_id: customerId }).eq("id", business.id);
+    // Billing fields are server only (see the protect_billing_fields migration).
+    // Ownership was checked above.
+    const { error: saveError } = await createAdminClient()
+      .from("businesses")
+      .update({ stripe_customer_id: customerId })
+      .eq("id", business.id);
+    if (saveError) console.error("Could not save the Stripe customer id", saveError);
   }
 
   // ?plan=year picks the yearly price when one is set up; anything else is
