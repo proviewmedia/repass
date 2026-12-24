@@ -20,7 +20,7 @@ export function CardGallery({ cards }: { cards: ShopCardProps[] }) {
           </label>
         </div>
       </div>
-      <div className="mk-gallery">
+      <div className="mk-gallery" tabIndex={0} role="group" aria-label="Sample cards">
         {cards.map((card) => (
           <figure key={card.shop.id} className="mk-gallery-item">
             <div className="mk-gallery-card">

@@ -81,7 +81,7 @@ export const SHOPS: SampleShop[] = [
     kind: "Bakery",
     name: "Golden Crumb Bakery",
     programName: "Crumb Club",
-    color: "#a8501b",
+    color: "#8f4316",
     glow: "#f6c177",
     glyph: "croissant",
     style: "stamps",

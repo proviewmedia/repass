@@ -24,13 +24,13 @@ html:has(.mk) { scroll-padding-top: 48px; }
 .mk-skip:focus { left: 16px; top: 8px; z-index: 60; background: #fff; padding: 10px 14px; border-radius: 8px; }
 
 /* ---------- Bar ---------- */
-.mk .mk-nav { position: sticky; top: 0; z-index: 50; background: #fafafccc; border: 0; backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
+.mk .mk-nav { position: sticky; top: 0; z-index: 50; background: #ffffffe6; border: 0; box-shadow: 0 1px 0 #0000001f; backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
 .mk-nav-inner { display: flex; align-items: center; justify-content: space-between; height: 48px; }
 .mk-nav-brand { font-size: 16px; min-height: 44px; }
 .mk-nav-links { display: flex; align-items: center; gap: 32px; }
 .mk-nav-links a { font-size: 13px; color: #000000cc; letter-spacing: -0.005em; line-height: 44px; }
 .mk-nav-links a:hover { color: #000; }
-.mk-nav-links .mk-nav-go { background: var(--mk-accent); color: #fff; border-radius: 999px; padding: 0 13px; line-height: 28px; }
+.mk-nav-links .mk-nav-go { position: relative; background: var(--mk-accent); color: #fff; border-radius: 999px; padding: 0 13px; line-height: 28px; }
 .mk-nav-links .mk-nav-go:hover { background: var(--mk-accent-ink); color: #fff; }
 .mk-menu { display: none; }
 @media (max-width: 760px) {
@@ -51,9 +51,12 @@ html:has(.mk) { scroll-padding-top: 48px; }
 }
 
 /* ---------- Ribbon under the bar ---------- */
-.mk-ribbon { margin: 0; padding: 14px 22px; text-align: center; font-size: 14px; line-height: 1.4; background: #fff; }
-.mk-ribbon a, .mk-text a, .mk-prose a { color: var(--mk-accent); }
-.mk-ribbon a:hover, .mk-text a:hover, .mk-prose a:hover { text-decoration: underline; }
+.mk-ribbon { margin: 0; padding: 14px 22px; text-align: center; font-size: 15px; font-weight: 500; line-height: 1.4; background: var(--mk-accent); color: #fff; text-wrap: balance; }
+.mk-ribbon a { padding: 14px 6px; text-decoration: underline; text-underline-offset: 3px; }
+.mk .mk-ribbon a:focus-visible, .mk .mk-tile--black :focus-visible { outline-color: #fff; }
+/* Links inside a sentence are underlined, never marked by color alone. */
+.mk-text a, .mk-prose a, .mk .mk-legal section a { color: var(--mk-accent); text-decoration: underline; text-underline-offset: 3px; }
+.mk-text a:hover, .mk-prose a:hover { color: var(--mk-accent-ink); }
 
 /* ---------- Tiles ---------- */
 .mk .mk-tile { position: relative; overflow: hidden; margin: 0 0 var(--mk-gap); padding: clamp(48px, 5vw, 68px) 0; background: var(--mk-grey); }
@@ -65,7 +68,7 @@ html:has(.mk) { scroll-padding-top: 48px; }
 .mk .mk-copy h2 { font-size: clamp(34px, 4.4vw, 56px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.07; }
 .mk-lead { font-size: clamp(19px, 2vw, 26px); line-height: 1.3; letter-spacing: 0; margin: 10px auto 0; max-width: 27em; text-wrap: balance; }
 .mk-eyebrow { font-size: 17px; font-weight: 600; margin: 0 0 6px; color: var(--mk-soft); }
-.mk-eyebrow a:hover { text-decoration: underline; }
+.mk-eyebrow a { text-decoration: underline; text-underline-offset: 3px; }
 .mk-text { font-size: 17px; line-height: 1.5; color: var(--mk-soft); max-width: 40em; margin: 16px auto 0; }
 .mk-fine { text-align: center; color: var(--mk-soft); font-size: 13px; margin: 28px auto 0; padding: 0 22px; }
 .mk-fine a { text-decoration: underline; }
@@ -85,7 +88,7 @@ html:has(.mk) { scroll-padding-top: 48px; }
 .mk .mk-half .mk-copy h2 { font-size: clamp(30px, 3vw, 42px); }
 .mk-half .mk-lead { font-size: clamp(17px, 1.5vw, 21px); max-width: 24em; }
 .mk-half .mk-go { margin-top: 16px; }
-.mk-half .mk-btn, .mk-half .mk-ghost { font-size: 15px; min-height: 40px; padding: 0 18px; }
+.mk-half .mk-btn, .mk-half .mk-ghost { font-size: 15px; padding: 0 20px; }
 .mk-art { position: relative; flex: 1; min-height: 0; margin-top: 30px; overflow: hidden; }
 .mk-art > * { zoom: 1.16; }
 .mk-art--card { display: flex; justify-content: center; padding-top: 6px; }
@@ -139,7 +142,7 @@ html:has(.mk) { scroll-padding-top: 48px; }
 /* ---------- Sample cards with the iPhone and Android switch ---------- */
 .mk-toggle-row { display: flex; justify-content: center; margin: 26px 0 34px; }
 .mk-toggle { display: inline-flex; background: #e8e8ed; border-radius: 999px; padding: 3px; }
-.mk-toggle label { padding: 9px 24px; border-radius: 999px; font-size: 15px; color: var(--mk-ink); cursor: pointer; transition: background .2s; user-select: none; }
+.mk-toggle label { display: grid; place-items: center; min-height: 44px; padding: 0 24px; border-radius: 999px; font-size: 15px; color: var(--mk-ink); cursor: pointer; transition: background .2s; user-select: none; }
 /* The switch is two hidden radio buttons, so it needs no JavaScript. */
 .mk-wallets { position: relative; }
 .mk-wallet-radio { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
@@ -220,10 +223,11 @@ html:has(.mk) { scroll-padding-top: 48px; }
 .mk .mk-foot-cols h3 { font-size: 12px; font-weight: 600; margin: 0 0 6px; color: var(--mk-ink); }
 .mk-foot-cols a { display: block; padding: 4px 0; color: #424245; }
 .mk-foot a:hover { text-decoration: underline; }
-.mk-foot-bottom { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.mk-foot-bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; }
+.mk-foot-bottom a { display: inline-flex; align-items: center; min-height: 28px; }
 @media (max-width: 760px) {
   .mk-foot-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mk-foot-cols a { padding: 8px 0; font-size: 13px; }
+  .mk-foot-cols a, .mk-foot-bottom a { display: flex; align-items: center; min-height: 44px; padding: 0; font-size: 14px; }
 }
 
 /* =====================================================================
@@ -250,7 +254,7 @@ html:has(.mk) { scroll-padding-top: 48px; }
 }
 .mk-island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 92px; height: 27px; border-radius: 999px; background: #000; z-index: 5; }
 .mk-screen-pad { padding: 64px 12px 0; }
-.mk-added { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: #15803d; margin-bottom: 14px; }
+.mk-added { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: #166534; margin-bottom: 14px; }
 .mk-phone-card .apple-preview, .mk-lock-card .apple-preview { box-shadow: 0 12px 28px -16px #0007; }
 .mk-lock { padding: 56px 12px 0; display: flex; flex-direction: column; align-items: center; }
 .mk-lock-date { font-size: 15px; font-weight: 600; opacity: .85; }
@@ -292,7 +296,7 @@ html:has(.mk) { scroll-padding-top: 48px; }
 .mk-dash-stat { border: 1px solid var(--mk-line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; }
 .mk-dash-stat small { font-size: 12px; color: var(--mk-soft); }
 .mk-dash-stat b { font-size: 24px; font-weight: 600; letter-spacing: -0.03em; color: var(--mk-ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
-.mk-dash-stat em { font-style: normal; font-size: 11.5px; font-weight: 600; color: #0f9f6e; margin-top: 2px; }
+.mk-dash-stat em { font-style: normal; font-size: 11.5px; font-weight: 600; color: #0b7a53; margin-top: 2px; }
 .mk .mk-regulars-stats { gap: 6px; margin-bottom: 8px; }
 .mk .mk-regulars-stats .mk-dash-stat { padding: 7px 10px; border-radius: 8px; }
 .mk .mk-regulars-stats .mk-dash-stat small { font-size: 10.5px; }
@@ -455,7 +459,15 @@ html.mk-modal-open { overflow: hidden; }
 }
 .mk .mk-fpoint h3 { margin: 0 0 6px; }
 .mk .mk-modal-title { max-width: none; }
-@media (prefers-reduced-motion: reduce) { .mk *, .mk *::after { transition: none !important; } }
+.mk-nav-go::after { content: ""; position: absolute; inset: -8px 0; }
+.mk .mk-connect-row .text-muted-foreground { color: #4b5563; }
+/* Follow the visitor's own display settings. */
+@media (prefers-contrast: more) {
+  .mk { --mk-soft: #424245; --mk-line: #6e6e73; --mk-accent: #3730a3; --mk-accent-ink: #312e81; }
+  .mk-story p, .mk .mk-tile--black .mk-price span { color: #f5f5f7; }
+}
+@media (prefers-reduced-transparency: reduce) { .mk .mk-nav { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; } }
+@media (prefers-reduced-motion: reduce) { html:has(.mk) { scroll-behavior: auto; } .mk *, .mk *::after { transition: none !important; } }
 /* Small cards: a slightly smaller logo so the shop's name fits. */
 .mk-lock-card .apple-preview-logo, .mk-phone-card .apple-preview-logo, .mk-modal .apple-preview-logo { max-height: 32px; }
 .mk-lock-card .apple-preview-logo-text, .mk-phone-card .apple-preview-logo-text, .mk-modal .apple-preview-logo-text { font-size: 13px; letter-spacing: -0.02em; }

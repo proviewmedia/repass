@@ -45,9 +45,8 @@ export default async function LoyaltyProgramsPage() {
                   <Link
                     href={`/loyalty-programs/${industry.slug}`}
                     className="mk-btn"
-                    aria-label={`Loyalty program for ${industry.plural}`}
                   >
-                    Learn more
+                    Learn more<span className="sr-only"> about a loyalty program for {industry.plural}</span>
                   </Link>
                 </div>
               </div>

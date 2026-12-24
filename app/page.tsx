@@ -87,9 +87,9 @@ export default async function Home() {
     <div className="mk">
       <StructuredData />
       <SiteNav />
-      <p className="mk-ribbon">
+      <aside className="mk-ribbon" aria-label="Offer">
         Your first month is free, then $24.99 a month per location. <Link href="/pricing">See pricing</Link>
-      </p>
+      </aside>
 
       <main id="main">
         <header className="mk-tile mk-tile--cut">
@@ -114,7 +114,7 @@ export default async function Home() {
             <h2>Meet Maya. She&apos;s a regular.</h2>
             <p className="mk-lead">From her first latte to the free one.</p>
           </div>
-          <ol className="mk-story">
+          <ol className="mk-story" tabIndex={0} aria-label="Maya's story, in three moments">
             <Moment title="She scans once." text="The café's card is in her phone before her latte is ready.">
               <Phone>
                 <div className="mk-screen-pad">
