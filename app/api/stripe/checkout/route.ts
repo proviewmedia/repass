@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getStripe } from "@/lib/stripe";
 import { trialDays } from "@/lib/subscription";
+import { CLOVER_LAUNCH_COOKIE, cloverBillingEnabled, isCloverMerchantId } from "@/lib/clover-billing";
 
 export async function GET(request: NextRequest) {
   const businessId = request.nextUrl.searchParams.get("businessId");
@@ -26,6 +27,24 @@ export async function GET(request: NextRequest) {
 
   if (error || !business || business.owner_user_id !== user.id) {
     return NextResponse.json({ error: "Business not found" }, { status: 404 });
+  }
+
+  // A shop that came from Clover pays Clover. Never take a card here too.
+  if (cloverBillingEnabled()) {
+    const { data: clover } = await supabase
+      .from("pos_connections")
+      .select("id")
+      .eq("business_id", business.id)
+      .eq("provider", "clover")
+      .is("disconnected_at", null)
+      .maybeSingle();
+    if (clover) {
+      return NextResponse.redirect(new URL("/dashboard/settings/billing", request.url));
+    }
+    const launched = request.cookies.get(CLOVER_LAUNCH_COOKIE)?.value;
+    if (isCloverMerchantId(launched)) {
+      return NextResponse.redirect(new URL(`/api/clover/connect?merchant_id=${launched}`, request.url));
+    }
   }
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;

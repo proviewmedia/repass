@@ -14,3 +14,7 @@ export function trialDays(): number {
 }
 
 export const PRICE_LABEL = "$24.99/mo";
+
+// Clover keeps 30% of what its App Market charges, so the price there is higher
+// to leave the same $24.99 or so. Must match the tier set in Clover's dashboard.
+export const CLOVER_PRICE = "$35.99";

@@ -44,7 +44,7 @@ export function buildUnpaidFollowupEmail(opts: {
           "margin:0 0 24px;",
         ) +
         button(ctaUrl, hasShop ? "Go live, first month free" : "Finish setting up") +
-        `<p style="margin:14px 0 0;font-family:${FONT};font-size:13px;line-height:19px;color:${MUTED};text-align:center;">First month free, then $24.99 a month per location, or $249 a year. Cancel any time.</p>`,
+        `<p style="margin:14px 0 0;font-family:${FONT};font-size:13px;line-height:19px;color:${MUTED};text-align:center;">First month free, then from $24.99 a month per location, or $249 a year. Cancel any time.</p>`,
       "8px 32px 28px",
     ),
     hasShop
@@ -85,7 +85,7 @@ export function buildUnpaidFollowupEmail(opts: {
       "Your regulars already keep tickets and boarding passes in their phone's Wallet. Your rewards card can sit right next to them, so they never forget it and always know how close they are to the next free one. Every visit before you go live is a reward they don't get to earn.",
       "",
       `${hasShop ? "Go live, first month free" : "Finish setting up"}: ${ctaUrl}`,
-      "First month free, then $24.99 a month per location, or $249 a year. Cancel any time.",
+      "First month free, then from $24.99 a month per location, or $249 a year. Cancel any time.",
       "",
       `You're getting this because you created a Repass Connect account with ${opts.email}. This is the only reminder we'll send.`,
     ].join("\n"),

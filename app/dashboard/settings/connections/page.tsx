@@ -89,7 +89,7 @@ export default async function ConnectionsPage({
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <p className="text-[14.5px] text-muted-foreground">
-        Connect your point-of-sale system so a completed sale awards a point automatically — no QR scan needed.
+        Connect your point-of-sale system so a completed sale awards a point automatically. No QR scan needed.
       </p>
 
       {searchParams.merchant_id && !cloverConnection && (
@@ -198,6 +198,75 @@ export default async function ConnectionsPage({
             <CardHeader className="flex-row items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div className="tile-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+                  <ShoppingBag className="h-5 w-5 text-indigo-600" strokeWidth={1.5} />
+                </div>
+                <div>
+                  <CardTitle>Shopify POS</CardTitle>
+                  <CardDescription className="mt-0.5">
+                    A paid sale with a customer attached awards them a point, matched by their email or phone. In-store
+                    sales always count; you choose whether online orders do.
+                  </CardDescription>
+                </div>
+              </div>
+              <Badge variant={shopifyConnection ? "success" : "warning"} className="shrink-0">
+                {shopifyConnection ? (
+                  <>
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Connected
+                  </>
+                ) : (
+                  "Set up on request"
+                )}
+              </Badge>
+            </CardHeader>
+            <CardContent>
+              {shopifyConnection ? (
+                <div className="flex flex-col gap-3">
+                  <p className="text-[13.5px] text-muted-foreground">{shopifyConnection.external_merchant_id}</p>
+                  <form action={setShopifyOnlineOrders} className="flex flex-wrap items-center gap-3">
+                    <label className="flex items-center gap-2 text-[14px]">
+                      <input
+                        type="checkbox"
+                        name="award_online_orders"
+                        defaultChecked={Boolean(shopifyConnection.award_online_orders)}
+                        className="h-4 w-4"
+                      />
+                      Online orders earn points too
+                    </label>
+                    <Button type="submit" variant="ghost" size="sm" className="rounded-full">
+                      Save
+                    </Button>
+                  </form>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <form action={importShopifyCustomers}>
+                      <Button type="submit" size="sm" className="rounded-full">
+                        <Users className="h-4 w-4" />
+                        Import customers
+                      </Button>
+                    </form>
+                    <Button asChild variant="ghost" size="sm" className="rounded-full">
+                      <a href={`/api/shopify/connect?shop=${encodeURIComponent(shopifyConnection.external_merchant_id)}`} target="_blank" rel="noopener">
+                        <PlugZap className="h-4 w-4" />
+                        Reconnect
+                        <span className="sr-only">(opens in a new tab)</span>
+                      </a>
+                    </Button>
+                    <form action={disconnectShopify}>
+                      <Button type="submit" variant="ghost" size="sm" className="rounded-full">
+                        Disconnect
+                      </Button>
+                    </form>
+                  </div>
+                </div>
+              ) : (
+                <ContactForSetup register="Shopify" />
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex-row items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="tile-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
                   <Store className="h-5 w-5 text-indigo-600" strokeWidth={1.5} />
                 </div>
                 <div>
@@ -294,75 +363,6 @@ export default async function ConnectionsPage({
                 </Button>
               ) : (
                 <ContactForSetup register="Stripe" />
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex-row items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="tile-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
-                  <ShoppingBag className="h-5 w-5 text-indigo-600" strokeWidth={1.5} />
-                </div>
-                <div>
-                  <CardTitle>Shopify POS</CardTitle>
-                  <CardDescription className="mt-0.5">
-                    A paid sale with a customer attached awards them a point, matched by their email or phone. In-store
-                    sales always count; you choose whether online orders do.
-                  </CardDescription>
-                </div>
-              </div>
-              <Badge variant={shopifyConnection ? "success" : "warning"} className="shrink-0">
-                {shopifyConnection ? (
-                  <>
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Connected
-                  </>
-                ) : (
-                  "Set up on request"
-                )}
-              </Badge>
-            </CardHeader>
-            <CardContent>
-              {shopifyConnection ? (
-                <div className="flex flex-col gap-3">
-                  <p className="text-[13.5px] text-muted-foreground">{shopifyConnection.external_merchant_id}</p>
-                  <form action={setShopifyOnlineOrders} className="flex flex-wrap items-center gap-3">
-                    <label className="flex items-center gap-2 text-[14px]">
-                      <input
-                        type="checkbox"
-                        name="award_online_orders"
-                        defaultChecked={Boolean(shopifyConnection.award_online_orders)}
-                        className="h-4 w-4"
-                      />
-                      Online orders earn points too
-                    </label>
-                    <Button type="submit" variant="ghost" size="sm" className="rounded-full">
-                      Save
-                    </Button>
-                  </form>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <form action={importShopifyCustomers}>
-                      <Button type="submit" size="sm" className="rounded-full">
-                        <Users className="h-4 w-4" />
-                        Import customers
-                      </Button>
-                    </form>
-                    <Button asChild variant="ghost" size="sm" className="rounded-full">
-                      <a href={`/api/shopify/connect?shop=${encodeURIComponent(shopifyConnection.external_merchant_id)}`} target="_blank" rel="noopener">
-                        <PlugZap className="h-4 w-4" />
-                        Reconnect
-                        <span className="sr-only">(opens in a new tab)</span>
-                      </a>
-                    </Button>
-                    <form action={disconnectShopify}>
-                      <Button type="submit" variant="ghost" size="sm" className="rounded-full">
-                        Disconnect
-                      </Button>
-                    </form>
-                  </div>
-                </div>
-              ) : (
-                <ContactForSetup register="Shopify" />
               )}
             </CardContent>
           </Card>

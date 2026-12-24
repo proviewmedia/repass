@@ -32,7 +32,7 @@ const FAQ = [
   },
   {
     q: "What does Repass Connect cost?",
-    a: "$24.99 a month per location, or $249 a year, with your first month free when you go live.",
+    a: "From $24.99 a month per location, or $249 a year, with your first month free when you go live.",
   },
 ];
 

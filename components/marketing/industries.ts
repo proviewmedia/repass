@@ -30,7 +30,7 @@ export const INDUSTRIES: Industry[] = [
     label: "Coffee shops",
     metaTitle: "Loyalty program for coffee shops: a digital punch card",
     metaDescription:
-      "A coffee punch card that lives in Apple Wallet and Google Wallet. Square sales add the stamp. $24.99 a month, first month free.",
+      "A coffee punch card that lives in Apple Wallet and Google Wallet. Square sales add the stamp. From $24.99 a month, first month free.",
     h1: "A coffee punch card your regulars never forget at home.",
     lede: "Buy nine, get the tenth free, on a card that lives in their phone. Your register adds the stamp while you pull the next shot.",
     points: [
@@ -108,7 +108,7 @@ export const INDUSTRIES: Industry[] = [
     label: "Bakeries",
     metaTitle: "Bakery loyalty program: a digital stamp card",
     metaDescription:
-      "A bakery stamp card in Apple Wallet and Google Wallet. Stamps from Square sales, rewards on their lock screen. $24.99 a month, first month free.",
+      "A bakery stamp card in Apple Wallet and Google Wallet. Stamps from Square sales, rewards on their lock screen. From $24.99 a month, first month free.",
     h1: "A stamp card for the people who come in for bread every week.",
     lede: "Your Saturday regulars carry your card in their phone, and every loaf and pastry counts toward something sweet.",
     points: [
@@ -175,7 +175,7 @@ export const INDUSTRIES: Industry[] = [
       },
       {
         q: "What does it cost?",
-        a: "$24.99 a month per location, or $249 a year, and your first month is free when you go live.",
+        a: "From $24.99 a month per location, or $249 a year, and your first month is free when you go live.",
       },
     ],
   },
@@ -206,7 +206,7 @@ export const INDUSTRIES: Industry[] = [
     faq: [
       {
         q: "Does it charge a fee on my sales?",
-        a: "No. One flat plan, $24.99 a month per location, and no fees on your sales.",
+        a: "No. One flat plan, from $24.99 a month per location, and no fees on your sales.",
       },
       {
         q: "What can it see from my register?",
@@ -225,7 +225,7 @@ export const INDUSTRIES: Industry[] = [
     label: "Florists",
     metaTitle: "Florist loyalty program: a digital stamp card",
     metaDescription:
-      "A loyalty card for flower shops in Apple Wallet and Google Wallet. Stamps from every bunch, a free bouquet on their lock screen. $24.99 a month, first month free.",
+      "A loyalty card for flower shops in Apple Wallet and Google Wallet. Stamps from every bunch, a free bouquet on their lock screen. From $24.99 a month, first month free.",
     h1: "A loyalty card that keeps your flower shop in their phone.",
     lede: "Six bunches in, the next bouquet is theirs. The card reminds them you are there between birthdays and anniversaries.",
     points: [

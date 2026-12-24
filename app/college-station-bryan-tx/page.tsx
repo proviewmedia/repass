@@ -43,7 +43,7 @@ const FAQ = [
   },
   {
     q: "What does it cost?",
-    a: "$24.99 a month per location, or $249 a year. No setup fee and no fees on your sales.",
+    a: "From $24.99 a month per location, or $249 a year. No setup fee and no fees on your sales.",
   },
 ];
 

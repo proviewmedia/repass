@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { listCustomers, type PosConnectionRow } from "@/lib/square";
 import { listCustomers as listCloverCustomers, type PosConnectionRow as CloverConnectionRow } from "@/lib/clover";
+import { cloverBillingEnabled } from "@/lib/clover-billing";
 import { listCustomers as listStripeCustomers } from "@/lib/stripe-connect";
 import {
   listCustomers as listShopifyCustomers,
@@ -219,6 +220,21 @@ export async function importStripeConnectCustomers() {
 export async function disconnectClover() {
   const supabase = await createClient();
   const businessId = await getOwnedBusinessId(supabase);
+
+  // Clover would keep charging a shop that only disconnected here, so a shop
+  // that pays through Clover removes the app there. That disconnects it too.
+  if (cloverBillingEnabled()) {
+    const { data: subscription } = await supabase
+      .from("clover_subscriptions")
+      .select("is_payer")
+      .eq("business_id", businessId)
+      .maybeSingle();
+    if (subscription?.is_payer) {
+      redirect(
+        "/dashboard/settings/connections?error=Clover bills you for Repass Connect. To stop, uninstall it from your Clover dashboard.",
+      );
+    }
+  }
 
   await supabase
     .from("pos_connections")

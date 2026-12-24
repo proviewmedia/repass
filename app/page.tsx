@@ -88,7 +88,7 @@ export default async function Home() {
       <StructuredData />
       <SiteNav />
       <aside className="mk-ribbon" aria-label="Offer">
-        Your first month is free, then $24.99 a month per location. <Link href="/pricing">See pricing</Link>
+        Your first month is free, then from $24.99 a month per location. <Link href="/pricing">See pricing</Link>
       </aside>
 
       <main id="main">
@@ -168,6 +168,7 @@ export default async function Home() {
             </div>
             <div className="mk-art">
               <div className="mk-price">
+                <span>From</span>
                 <b>$24.99</b>
                 <span>a month per location, first month free</span>
               </div>

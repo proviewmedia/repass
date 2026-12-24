@@ -56,7 +56,7 @@ export function SiteFooter() {
     <footer className="mk-foot">
       <div className="mk-wrap">
         <div className="mk-foot-small">
-          <p>First month free when you go live, then $24.99 a month per location or $249 a year.</p>
+          <p>First month free when you go live, then from $24.99 a month per location, or $249 a year.</p>
           <p>The shops and people shown on this site are made up for the examples.</p>
           <p>
             Apple Wallet and iPhone are trademarks of Apple Inc. Google Wallet and Android are trademarks of Google LLC.

@@ -66,6 +66,11 @@ export default function TermsContent() {
               required by law or at our discretion.
             </p>
             <p>
+              If you subscribe through the Clover App Market, the price is $35.99/month per location and Clover, not
+              Stripe, charges you. Clover&apos;s own billing terms apply to those charges, and you change or cancel that
+              plan in Clover. There is no yearly plan through Clover.
+            </p>
+            <p>
               If a payment fails, your account&apos;s customer-facing sign-up page may be paused until payment is
               resolved. We may change our pricing on a going-forward basis with notice to active subscribers before
               the change takes effect on their next billing cycle.

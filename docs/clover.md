@@ -32,7 +32,7 @@ is written to the Vercel log; paste it into Clover to finish.
   their point is added for you. You choose the colors, logo, reward, and how
   many visits it takes. Setup: create a Repass Connect account, design your
   card, then connect Clover. A sale needs a customer with an email or phone on
-  it to earn a point. $24.99 a month per location, first month free.
+  it to earn a point. $35.99 a month per location, first month free.
 - **Privacy policy:** https://repassconnect.com/privacy
 - **Terms:** https://repassconnect.com/terms
 - **Support:** hello@proviewmedia.co (Clover also asks for a phone number)
@@ -47,7 +47,28 @@ is written to the Vercel log; paste it into Clover to finish.
    `CLOVER_WEBHOOK_AUTH_CODE` to the production values and
    `CLOVER_ENVIRONMENT=production` in Vercel, then redeploy.
 
-Billing decision before submitting: Clover says all app fees must be charged
-through Clover, which keeps 30% (docs.clover.com/dev/docs/billing-for-apps).
-On $24.99 that leaves $17.49. Our billing is Stripe only today, so Clover shops
-would need Clover's subscription tier plus code to read it.
+## Billing
+
+Clover's terms (8.2) say every app fee must go through the App Market, and
+Clover keeps 30%. The Clover price is **$35.99 a month**, which leaves $25.19.
+Clover bills monthly only.
+
+Order to turn it on:
+
+1. Add a bank account in Clover (owner only). Clover then allows paid tiers.
+2. Pricing & Distribution: add one tier at $35.99, turn on the 30 day trial,
+   and remove the free tier so nobody can install without a plan.
+3. Run `supabase/migrations/20261224000000_clover_subscriptions.sql`.
+4. Set `CLOVER_BILLING=on` in Vercel with the production keys and redeploy.
+   `CLOVER_TEST_MERCHANTS` (comma separated merchant ids) keeps test shops
+   open, since Clover doesn't bill them.
+
+How it works: `lib/clover-billing.ts` asks Clover's `billing_info` when a shop
+connects, when Clover reports a plan change or uninstall, when the owner opens
+Billing, and once a day. A shop already paying through Stripe is left alone.
+
+Not proven yet: a real paid tier has never been read back. Check the amounts
+and `billingStartTime` against a real response before the first paying shop.
+
+Still open: Clover's terms (18.6) ask us to delete a shop's data after it
+uninstalls, once it has had time to get a copy. That is a manual step today.
