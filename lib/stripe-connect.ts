@@ -1,54 +1,79 @@
-// Stripe Connect (read-only): a business links their *own* Stripe account so a
-// completed payment can award a loyalty point. Distinct from lib/stripe.ts,
-// which is Repass Connect's own account billing businesses their subscription.
+// A shop's own Stripe account, linked through our Stripe App so a completed
+// payment can award a loyalty point. Distinct from lib/stripe.ts, which is
+// Repass Connect's own account billing shops their subscription.
 //
-// Deliberately thinner than lib/square.ts and lib/clover.ts: Stripe's OAuth
-// token exchange now returns only the connected account's id — access_token
-// and refresh_token are deprecated in favour of calling the API with our
-// platform secret key plus a Stripe-Account header (the `stripeAccount`
-// request option used throughout below). So there are no tokens to encrypt,
-// refresh, or expire, and pos_connections rows for Stripe carry null in all
-// three token columns.
+// Why an app: Stripe only lets apps have read-only access to someone else's
+// account. Connect OAuth now demands read_write, which would let us move a
+// shop's money (docs.stripe.com/connect/oauth-reference, `scope`).
+//
+// The app uses Stripe's "platform" access type: the owner installs it from our
+// install link, Stripe sends them back with their account id and a signature,
+// and we then call the API with our own key plus a Stripe-Account header. No
+// per-shop tokens exist, so pos_connections rows for Stripe carry null in all
+// three token columns. Setup steps: docs/stripe.md.
 
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 
-// Takes the origin from the caller (which has the request) rather than relying
-// on NEXT_PUBLIC_APP_URL alone: an unset value would silently produce a
-// relative redirect_uri and a connect flow that never returns.
-function redirectUri(origin: string): string {
-  return `${origin}/api/stripe-connect/callback`;
+let appClient: Stripe | null = null;
+
+// Stripe allows one published app per account, so the app may live in a
+// different account from our billing. If so, that account's key goes in
+// STRIPE_APP_SECRET_KEY; otherwise the billing key is the right one.
+export function getAppStripe(): Stripe {
+  const key = process.env.STRIPE_APP_SECRET_KEY;
+  if (!key) return getStripe();
+  if (!appClient) appClient = new Stripe(key);
+  return appClient;
 }
 
-// read_only is everything Repass Connect needs (read payments, read customers). It
-// also keeps the merchant's consent screen honest, and avoids Stripe's
-// restriction barring read_write from connecting to Standard accounts that
-// are already controlled by another platform.
-export function buildAuthorizeUrl(state: string, origin: string): string {
-  return getStripe().oauth.authorizeUrl({
-    client_id: process.env.STRIPE_CONNECT_CLIENT_ID,
-    response_type: "code",
-    scope: "read_only",
-    redirect_uri: redirectUri(origin),
-    state,
-  });
+/** False until every setting the connection needs exists, so we never offer a button that can't work. */
+export function isStripeAppConfigured(): boolean {
+  return Boolean(
+    process.env.STRIPE_APP_INSTALL_URL &&
+      process.env.STRIPE_APP_SIGNING_SECRET &&
+      process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
+  );
 }
 
-export async function exchangeCodeForAccountId(code: string): Promise<string> {
-  const response = await getStripe().oauth.token({ grant_type: "authorization_code", code });
-  if (!response.stripe_user_id) {
-    throw new Error("Stripe token exchange returned no account id");
+/** Whether our key is a live one. Test installs and test payments must not count when it is. */
+export function isLiveMode(): boolean {
+  return /^(sk|rk)_live_/.test(process.env.STRIPE_APP_SECRET_KEY || process.env.STRIPE_SECRET_KEY || "");
+}
+
+// STRIPE_APP_INSTALL_URL is the link copied from the app's page in Stripe
+// (the external test link while testing, the public one once approved). The
+// origin comes from the caller so an unset NEXT_PUBLIC_APP_URL can't produce a
+// relative redirect_uri.
+export function buildInstallUrl(state: string, origin: string): string {
+  const url = new URL(process.env.STRIPE_APP_INSTALL_URL!);
+  url.searchParams.set("redirect_uri", `${origin}/api/stripe-connect/callback`);
+  url.searchParams.set("state", state);
+  return url.toString();
+}
+
+/**
+ * Checks that Stripe itself sent this account id back, so nobody can link a
+ * Stripe account they don't control by editing the return address. The field
+ * order is part of what Stripe signs.
+ */
+export function verifyInstallSignature(params: {
+  state: string;
+  userId: string;
+  accountId: string;
+  signature: string;
+}): boolean {
+  const payload = JSON.stringify({ state: params.state, user_id: params.userId, account_id: params.accountId });
+  try {
+    return getAppStripe().webhooks.signature!.verifyHeader(
+      payload,
+      params.signature,
+      process.env.STRIPE_APP_SIGNING_SECRET!,
+      300,
+    );
+  } catch {
+    return false;
   }
-  return response.stripe_user_id;
-}
-
-// Revokes on Stripe's side too, so disconnecting in Repass Connect actually ends the
-// grant rather than just marking our row.
-export async function deauthorize(accountId: string): Promise<void> {
-  await getStripe().oauth.deauthorize({
-    client_id: process.env.STRIPE_CONNECT_CLIENT_ID,
-    stripe_user_id: accountId,
-  });
 }
 
 // Stripe stores a single `name`; Repass Connect stores first/last separately.
@@ -72,7 +97,7 @@ export interface StripeConnectCustomer {
 export async function listCustomers(accountId: string): Promise<StripeConnectCustomer[]> {
   const out: StripeConnectCustomer[] = [];
 
-  for await (const customer of getStripe().customers.list({ limit: 100 }, { stripeAccount: accountId })) {
+  for await (const customer of getAppStripe().customers.list({ limit: 100 }, { stripeAccount: accountId })) {
     const { firstName, lastName } = splitName(customer.name ?? null);
     out.push({ firstName, lastName, email: customer.email ?? null, phone: customer.phone ?? null });
   }
@@ -94,7 +119,7 @@ export async function fetchPaymentContact(
   accountId: string,
   paymentIntentId: string,
 ): Promise<StripeConnectContact> {
-  const intent = await getStripe().paymentIntents.retrieve(
+  const intent = await getAppStripe().paymentIntents.retrieve(
     paymentIntentId,
     { expand: ["latest_charge", "customer"] },
     { stripeAccount: accountId },
