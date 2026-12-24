@@ -1,8 +1,12 @@
+import type { Metadata } from "next";
+import { pageMeta } from "@/components/marketing/SeoBlocks";
 import TermsContent from "@/components/legal/TermsContent";
 
-export const metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Terms of Service — Repass Connect",
-};
+  description: "The terms of service for Repass Connect.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
