@@ -32,7 +32,6 @@ export function CardGallery({ cards }: { cards: ShopCardProps[] }) {
               </div>
             </div>
             <figcaption>
-              <span className="mk-kind">{card.shop.kind}</span>
               <span className="mk-name">{card.shop.name}</span>
               <span className="mk-line">{card.shop.line}</span>
             </figcaption>

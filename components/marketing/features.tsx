@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { CheckCircle2, Gift, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { WalletCard } from "./WalletCard";
 import { shopById, shopCard } from "./shops";
-import { arrow } from "./SiteChrome";
+import { StartButtons } from "./SiteChrome";
 
-// The product tiles, Stripe style: a tile on the home page for each one, and a
+// The product tiles: a tile on the home page for each one, and a
 // short sheet behind it that opens as a modal (public/mk-modals.js). Every
 // line here is something the product does today, so check the code before
 // adding one.
@@ -16,7 +15,7 @@ export type Feature = {
   slug: FeatureSlug;
   /** Short product name, used as the kicker and in the footer. */
   name: string;
-  /** The tile's bold lead and the line after it. */
+  /** The tile's headline and the one line under it. */
   tileTitle: string;
   tileLine: string;
   /** The modal. */
@@ -29,8 +28,8 @@ export const FEATURES: Feature[] = [
   {
     slug: "wallet-cards",
     name: "Wallet cards",
-    tileTitle: "Wallet cards.",
-    tileLine: "Your loyalty card in Apple Wallet and Google Wallet, designed by you in minutes.",
+    tileTitle: "In their phone. For good.",
+    tileLine: "Your card, in Apple Wallet and Google Wallet.",
     headline: "A loyalty card that lives in their phone.",
     lede: "Customers add your card to Apple Wallet or Google Wallet with one tap. Nothing to download, and nothing to lose.",
     points: [
@@ -56,7 +55,7 @@ export const FEATURES: Feature[] = [
     slug: "register",
     name: "Register connections",
     tileTitle: "Points from every sale.",
-    tileLine: "Connect Square, Clover, or Stripe once. Sales with a customer on them earn points on their own.",
+    tileLine: "When a known customer pays, the point adds itself.",
     headline: "Let the register do the counting.",
     lede: "Connect Square, Clover, or Stripe once. When a sale has a known customer on it, the point lands on their card, and nobody behind the counter lifts a finger.",
     points: [
@@ -82,7 +81,7 @@ export const FEATURES: Feature[] = [
     slug: "customers",
     name: "Customers",
     tileTitle: "Know your regulars.",
-    tileLine: "Everyone who carries your card, with this week's totals.",
+    tileLine: "Everyone who carries your card, and where they stand.",
     headline: "Know who keeps coming back.",
     lede: "See everyone who carries your card, where their points stand, and how the week is going.",
     points: [
@@ -107,8 +106,8 @@ export const FEATURES: Feature[] = [
   {
     slug: "rewards",
     name: "Rewards",
-    tileTitle: "Stamps, points, and rewards.",
-    tileLine: "Up to 20 stamps or a points count, with rewards they can see coming.",
+    tileTitle: "Rewards they see coming.",
+    tileLine: "Their lock screen tells them the moment one is ready.",
     headline: "Rewards they can see coming.",
     lede: "Pick stamps or points, set what they earn, and let their phone tell them when it is ready.",
     points: [
@@ -261,30 +260,30 @@ export async function FeatureVisual({ slug, size = "tile" }: { slug: FeatureSlug
   );
 }
 
-/** One Stripe style tile: a picture on a soft ground, a bold lead, one line, and a Learn more. It opens the feature's modal. */
-export function FeatureTile({ feature, big }: { feature: Feature; big?: boolean }) {
-  // The whole tile is clickable: the Learn more button stretches over it.
+/** One of the two up tiles: headline, one line, a button that opens the feature's sheet, and the picture. */
+export function FeatureTile({ feature }: { feature: Feature }) {
   return (
-    <div className={`mk-tile${big ? " mk-tile--big" : ""}`}>
-      <div className="mk-tile-art">
+    <section className="mk-tile mk-half">
+      <div className="mk-copy">
+        <h2>{feature.tileTitle}</h2>
+        <p className="mk-lead">{feature.tileLine}</p>
+        <div className="mk-go">
+          <button
+            type="button"
+            className="mk-btn"
+            data-modal={feature.slug}
+            aria-haspopup="dialog"
+            aria-controls={`mk-modal-${feature.slug}`}
+            aria-label={`Learn more about ${feature.name}`}
+          >
+            Learn more
+          </button>
+        </div>
+      </div>
+      <div className="mk-art">
         <FeatureVisual slug={feature.slug} />
       </div>
-      <div className="mk-tile-copy">
-        <p className="mk-tile-text">
-          <b>{feature.tileTitle}</b> {feature.tileLine}
-        </p>
-        <button
-          type="button"
-          className="mk-tile-more mk-tile-hit"
-          data-modal={feature.slug}
-          aria-haspopup="dialog"
-          aria-controls={`mk-modal-${feature.slug}`}
-          aria-label={`Learn more about ${feature.name}`}
-        >
-          Learn more {arrow}
-        </button>
-      </div>
-    </div>
+    </section>
   );
 }
 
@@ -321,39 +320,9 @@ export function FeatureModal({ feature }: { feature: Feature }) {
           ))}
         </div>
         <div className="mk-modal-cta">
-          <Link href="/signup" className="mk-btn">
-            Start your free month {arrow}
-          </Link>
-          <Link href="/pricing" className="mk-link">
-            See pricing {arrow}
-          </Link>
+          <StartButtons />
         </div>
       </div>
     </dialog>
-  );
-}
-
-/** The pricing tile, which opens the pricing page. */
-export function PricingTile() {
-  return (
-    <Link href="/pricing" className="mk-tile mk-tile--price">
-      <div className="mk-tile-art">
-        <div className="mk-fv mk-fv--price" aria-hidden="true">
-          <div className="mk-fv-price">
-            <small>Per location</small>
-            <b>$24.99</b>
-            <span>a month, first month free</span>
-          </div>
-        </div>
-      </div>
-      <div className="mk-tile-copy">
-        <p className="mk-tile-text">
-          <b>One simple plan.</b> Unlimited customers, no fees on your sales, cancel any time.
-        </p>
-        <span className="mk-tile-more">
-          See pricing {arrow}
-        </span>
-      </div>
-    </Link>
   );
 }

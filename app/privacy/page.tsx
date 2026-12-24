@@ -1,15 +1,20 @@
 import PrivacyContent from "@/components/legal/PrivacyContent";
+import { SiteFooter, SiteNav } from "@/components/marketing/SiteChrome";
+import "../site.css";
 
 export const metadata = {
-  title: "Privacy Notice — Repass Connect",
+  title: "Privacy Notice",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-secondary py-14">
-      <div className="wrap" style={{ maxWidth: 760 }}>
+    <div className="mk">
+      <SiteNav />
+      <main id="main" className="mk-legal">
         <PrivacyContent />
-      </div>
-    </main>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

@@ -1,15 +1,20 @@
 import TermsContent from "@/components/legal/TermsContent";
+import { SiteFooter, SiteNav } from "@/components/marketing/SiteChrome";
+import "../site.css";
 
 export const metadata = {
-  title: "Terms of Service — Repass Connect",
+  title: "Terms of Service",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {
   return (
-    <main className="min-h-screen bg-secondary py-14">
-      <div className="wrap" style={{ maxWidth: 760 }}>
+    <div className="mk">
+      <SiteNav />
+      <main id="main" className="mk-legal">
         <TermsContent />
-      </div>
-    </main>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

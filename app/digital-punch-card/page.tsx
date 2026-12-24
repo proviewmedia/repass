@@ -63,19 +63,16 @@ export default function DigitalPunchCardGuide() {
 
       <SiteNav />
 
-      <header className="mk-hero mk-hero--pricing">
-        <div className="mk-wrap">
-          <p className="mk-kicker">Guide</p>
-          <h1 className="mk-display mk-display--sm">Digital punch cards, and how to start one at your shop.</h1>
-          <p className="mk-lede">
-            A short guide for owners who want more of their customers to become regulars, and want a loyalty program
-            that does not depend on a paper card.
-          </p>
-        </div>
-      </header>
+      <main id="main">
+        <header className="mk-tile">
+          <div className="mk-copy">
+            <p className="mk-eyebrow">Guide</p>
+            <h1>Digital punch cards, and how to start one at your shop.</h1>
+            <p className="mk-lead">For owners who want more of their customers to become regulars.</p>
+          </div>
+        </header>
 
-      <section className="mk-section mk-v3">
-        <div className="mk-wrap">
+        <div className="mk-tile mk-tile--white">
           <article className="mk-prose">
             <h2>What a digital punch card is</h2>
             <p>
@@ -139,11 +136,11 @@ export default function DigitalPunchCardGuide() {
             </p>
           </article>
         </div>
-      </section>
 
-      <FaqSection title="Questions owners ask about digital punch cards." items={FAQ} grey />
+        <FaqSection title="Questions owners ask." items={FAQ} />
 
-      <ClosingCta line="Ready to retire the paper card? Start with a free month." />
+        <ClosingCta title="Ready to retire the paper card?" line="Start with a free month." />
+      </main>
 
       <SiteFooter />
     </div>

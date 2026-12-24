@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SiteFooter, SiteNav, arrow } from "@/components/marketing/SiteChrome";
+import { SiteFooter, SiteNav, StartButtons } from "@/components/marketing/SiteChrome";
 import { CardGallery } from "@/components/marketing/CardGallery";
+import { WalletCard } from "@/components/marketing/WalletCard";
 import { shopById, shopCard } from "@/components/marketing/shops";
 import { INDUSTRIES } from "@/components/marketing/industries";
 import {
@@ -49,6 +50,8 @@ const FAQ = [
 export default async function BrazosValleyPage() {
   const gallery = await Promise.all(["cafe", "barber", "bakery"].map((id) => shopCard(shopById(id))));
 
+  const [gym, boutique, florist] = await Promise.all(["gym", "boutique", "florist"].map((id) => shopCard(shopById(id))));
+
   return (
     <div className="mk">
       <JsonLd
@@ -79,86 +82,86 @@ export default async function BrazosValleyPage() {
 
       <SiteNav />
 
-      <header className="mk-hero mk-hero--pricing">
-        <div className="mk-wrap">
-          <p className="mk-kicker">Bryan, College Station, and the Brazos Valley</p>
-          <h1 className="mk-display mk-display--sm">A loyalty card for the shops of Bryan and College Station.</h1>
-          <p className="mk-lede">
-            A digital punch card for the independent coffee shops, barbers, bakeries, gyms, and boutiques of Brazos
-            County. It lives in Apple Wallet and Google Wallet, and your register adds the stamps.
-          </p>
-          <div className="mk-hero-cta">
-            <Link href="/signup" className="mk-btn">
-              Start your free month {arrow}
-            </Link>
-            <Link href="/pricing" className="mk-link">
-              See pricing {arrow}
-            </Link>
+      <main id="main">
+        <header className="mk-tile mk-tile--cut">
+          <div className="mk-copy">
+            <p className="mk-eyebrow">Bryan, College Station, and the Brazos Valley</p>
+            <h1>A loyalty card for the shops of Bryan and College Station.</h1>
+            <p className="mk-lead">It lives in Apple Wallet and Google Wallet, and your register adds the stamps.</p>
+            <StartButtons />
           </div>
-        </div>
-      </header>
+          <div className="mk-stage mk-stage--cards" aria-hidden="true">
+            <div className="mk-fan mk-fan--l">
+              <WalletCard card={gym} />
+            </div>
+            <div className="mk-fan mk-fan--mid">
+              <WalletCard card={boutique} />
+            </div>
+            <div className="mk-fan mk-fan--r">
+              <WalletCard card={florist} />
+            </div>
+          </div>
+        </header>
 
-      <section className="mk-section mk-section--grey mk-v3">
-        <div className="mk-wrap">
-          <div className="mk-head">
-            <p className="mk-kicker">Made for a college town</p>
-            <h2 className="mk-title">Turn first visits into regulars, every semester.</h2>
-            <p className="mk-body">
-              From Northgate to Downtown Bryan and Century Square, a lot of your customers are new each fall. A card
-              they add in seconds, and carry in the phone they already have, gives them a reason to come back.
+        <section className="mk-tile mk-tile--white">
+          <div className="mk-copy">
+            <h2>Turn first visits into regulars, every semester.</h2>
+            <p className="mk-text">
+              From Northgate to Downtown Bryan and Century Square, a lot of your customers are new each fall. A digital
+              punch card gives the independent coffee shops, barbers, bakeries, gyms, and boutiques of Brazos County a
+              way to bring them back.
             </p>
           </div>
-          <PointTiles
-            points={[
-              {
-                title: "New faces every August.",
-                text: "Students scan the code by your register and your card is in their wallet before their order is up. No app, no paper card to lose by October.",
-              },
-              {
-                title: "Game day crowds, then a quiet Tuesday.",
-                text: "A stamp on a busy Saturday and a lock screen nudge when a reward is close give people a reason to come back on the slow days too.",
-              },
-              {
-                title: "The locals who never left.",
-                text: "Your longtime regulars get the same card, and you can bring them in from Square, Clover, or Stripe with one import.",
-              },
-            ]}
-          />
-        </div>
-      </section>
-
-      <section className="mk-section mk-v3">
-        <div className="mk-wrap">
-          <div className="mk-head">
-            <p className="mk-kicker">Your colors, your logo, your reward</p>
-            <h2 className="mk-title">What your card could look like.</h2>
-            <p className="mk-body">Stamps, points, or money off. Switch between iPhone and Android to see each one.</p>
+          <div className="mk-wrap">
+            <PointTiles
+              points={[
+                {
+                  title: "New faces every August.",
+                  text: "Students scan the code by your register and your card is in their wallet before their order is up. No app, no paper card to lose by October.",
+                },
+                {
+                  title: "Game day crowds, then a quiet Tuesday.",
+                  text: "A stamp on a busy Saturday and a lock screen nudge when a reward is close give people a reason to come back on the slow days too.",
+                },
+                {
+                  title: "The locals who never left.",
+                  text: "Your longtime regulars get the same card, and you can bring them in from Square, Clover, or Stripe with one import.",
+                },
+              ]}
+            />
           </div>
-          <CardGallery cards={gallery} />
-          <p className="mk-fine">The shops above are made up for these examples.</p>
-        </div>
-      </section>
+        </section>
 
-      <FaqSection title="Questions from Brazos Valley shops." items={FAQ} grey />
-
-      <section className="mk-section mk-v3">
-        <div className="mk-wrap">
-          <div className="mk-head">
-            <p className="mk-kicker">By kind of shop</p>
-            <h2 className="mk-title">See how it works for yours.</h2>
+        <section className="mk-tile">
+          <div className="mk-copy">
+            <h2>What your card could look like.</h2>
+            <p className="mk-lead">Stamps, points, or money off. On iPhone and Android.</p>
           </div>
-          <div className="mk-related">
-            {INDUSTRIES.map((i) => (
-              <Link key={i.slug} href={`/loyalty-programs/${i.slug}`}>
-                {i.label}
+          <div className="mk-wrap">
+            <CardGallery cards={gallery} />
+          </div>
+        </section>
+
+        <FaqSection title="Questions from Brazos Valley shops." items={FAQ} />
+
+        <section className="mk-tile mk-tile--white">
+          <div className="mk-copy">
+            <h2>See how it works for yours.</h2>
+            <div className="mk-related">
+              {INDUSTRIES.map((i) => (
+                <Link key={i.slug} href={`/loyalty-programs/${i.slug}`} className="mk-ghost">
+                  {i.label}
+                </Link>
+              ))}
+              <Link href="/digital-punch-card" className="mk-ghost">
+                How digital punch cards work
               </Link>
-            ))}
-            <Link href="/digital-punch-card">How digital punch cards work</Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <ClosingCta line="Your regulars in Bryan and College Station are already here. Give them a card they will keep." />
+        <ClosingCta title="Your regulars are already here." line="Give them a card they will keep." />
+      </main>
 
       <SiteFooter />
     </div>

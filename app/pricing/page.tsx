@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { SiteFooter, SiteNav, arrow } from "@/components/marketing/SiteChrome";
+import { SiteFooter, SiteNav } from "@/components/marketing/SiteChrome";
+import { ClosingCta, FaqSection } from "@/components/marketing/SeoBlocks";
 import "../site.css";
 
 export const metadata: Metadata = {
@@ -49,30 +50,58 @@ export default function PricingPage() {
     <div className="mk">
       <SiteNav />
 
-      <header className="mk-hero mk-hero--pricing">
-        <div className="mk-wrap">
-          <p className="mk-kicker">Pricing</p>
-          <h1 className="mk-display mk-display--sm">One plan. Everything included.</h1>
-          <p className="mk-lede">Start with a free month. No setup fee, no fees on your sales, cancel any time.</p>
-        </div>
-      </header>
+      <main id="main">
+        <header className="mk-tile mk-tile--white">
+          <div className="mk-copy">
+            <h1>One plan. Everything included.</h1>
+            <p className="mk-lead">Start with a free month. No setup fee, no fees on your sales, cancel any time.</p>
+          </div>
+        </header>
 
-      <section className="mk-plan-wrap">
-        <div className="mk-wrap">
-          <div className="mk-plan">
-            <div className="mk-plan-price">
-              <p className="mk-plan-name">Repass</p>
-              <p className="mk-plan-amount">
+        <div className="mk-grid">
+          <section className="mk-tile mk-half mk-half--plan">
+            <div className="mk-copy">
+              <h2>Monthly</h2>
+              <p className="mk-lead">First month free when you go live.</p>
+              <div className="mk-go">
+                <Link href="/signup" className="mk-btn">
+                  Start your free month
+                </Link>
+              </div>
+            </div>
+            <div className="mk-art">
+              <div className="mk-price">
                 <b>$24.99</b>
                 <span>a month per location</span>
-              </p>
-              <p className="mk-plan-alt">or $249 a year, two months free</p>
-              <Link href="/signup" className="mk-btn mk-plan-btn">
-                Start your free month {arrow}
-              </Link>
-              <p className="mk-plan-note">First month free when you go live. Payments handled by Stripe.</p>
+              </div>
             </div>
-            <ul className="mk-plan-list">
+          </section>
+          <section className="mk-tile mk-tile--black mk-half mk-half--plan">
+            <div className="mk-copy">
+              <h2>Yearly</h2>
+              <p className="mk-lead">Works out to two months free.</p>
+              <div className="mk-go">
+                <Link href="/signup" className="mk-btn">
+                  Get started
+                </Link>
+              </div>
+            </div>
+            <div className="mk-art">
+              <div className="mk-price">
+                <b>$249</b>
+                <span>a year per location</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section className="mk-tile">
+          <div className="mk-copy">
+            <h2>It all comes with it.</h2>
+            <p className="mk-lead">The same features on either plan.</p>
+          </div>
+          <div className="mk-wrap">
+            <ul className="mk-list">
               {INCLUDED.map((line) => (
                 <li key={line}>
                   <Check className="h-4 w-4" strokeWidth={2.4} />
@@ -80,26 +109,13 @@ export default function PricingPage() {
                 </li>
               ))}
             </ul>
+            <p className="mk-fine">Payments handled by Stripe.</p>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="mk-section mk-section--grey">
-        <div className="mk-wrap mk-faq-grid">
-          <div className="mk-head">
-            <p className="mk-kicker">Questions</p>
-            <h2 className="mk-title">Questions about the plan.</h2>
-          </div>
-          <div className="mk-faq">
-            {QUESTIONS.map((item) => (
-              <details key={item.q} className="mk-faq-item">
-                <summary>{item.q}</summary>
-                <p>{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
+        <FaqSection title="About the plan." items={QUESTIONS} />
+        <ClosingCta title="Try it on your own phone." line="Set up your card for free. Go live when you are ready." pricing={false} />
+      </main>
 
       <SiteFooter />
     </div>

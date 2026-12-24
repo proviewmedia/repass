@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SiteFooter, SiteNav, arrow } from "@/components/marketing/SiteChrome";
+import { SiteFooter, SiteNav } from "@/components/marketing/SiteChrome";
 import { WalletCard } from "@/components/marketing/WalletCard";
 import { shopById, shopCard } from "@/components/marketing/shops";
 import { INDUSTRIES } from "@/components/marketing/industries";
@@ -27,58 +27,53 @@ export default async function LoyaltyProgramsPage() {
 
       <SiteNav />
 
-      <header className="mk-hero mk-hero--pricing">
-        <div className="mk-wrap">
-          <p className="mk-kicker">Loyalty programs</p>
-          <h1 className="mk-display mk-display--sm">A loyalty program for your kind of shop.</h1>
-          <p className="mk-lede">
-            The paper punch card, rebuilt for the phone in every pocket. Pick yours to see how it works for a shop like
-            yours.
-          </p>
-        </div>
-      </header>
+      <main id="main">
+        <header className="mk-tile mk-tile--white">
+          <div className="mk-copy">
+            <h1>A loyalty program for your kind of shop.</h1>
+            <p className="mk-lead">The paper punch card, rebuilt for the phone in every pocket.</p>
+          </div>
+        </header>
 
-      <section className="mk-section mk-v3">
-        <div className="mk-wrap">
-          <ul className="mk-tiles mk-tiles--3 mk-points">
-            {INDUSTRIES.map((industry, i) => (
-              <li key={industry.slug} className="mk-tile">
-                <div className="mk-tile-art mk-tile-art--card" aria-hidden="true">
-                  <div>
-                    <WalletCard card={cards[i]} />
-                  </div>
-                </div>
-                <div className="mk-tile-copy">
-                  <p className="mk-tile-text">
-                    <b>{industry.label}.</b> {industry.lede}
-                  </p>
-                  <Link href={`/loyalty-programs/${industry.slug}`} className="mk-tile-more mk-tile-hit">
-                    Loyalty program for {industry.plural} {arrow}
+        <div className="mk-grid">
+          {INDUSTRIES.map((industry, i) => (
+            <section key={industry.slug} className="mk-tile mk-half">
+              <div className="mk-copy">
+                <h2>{industry.label}</h2>
+                <p className="mk-lead">{cards[i].shop.line}</p>
+                <div className="mk-go">
+                  <Link
+                    href={`/loyalty-programs/${industry.slug}`}
+                    className="mk-btn"
+                    aria-label={`Loyalty program for ${industry.plural}`}
+                  >
+                    Learn more
                   </Link>
                 </div>
-              </li>
-            ))}
-          </ul>
-          <p className="mk-fine">The shops on these cards are made up for the examples.</p>
+              </div>
+              <div className="mk-art mk-art--card" aria-hidden="true">
+                <div>
+                  <WalletCard card={cards[i]} />
+                </div>
+              </div>
+            </section>
+          ))}
         </div>
-      </section>
 
-      <section className="mk-section mk-section--grey mk-v3">
-        <div className="mk-wrap">
-          <div className="mk-head">
-            <p className="mk-kicker">Not on the list?</p>
-            <h2 className="mk-title">If people come back, a card fits.</h2>
-            <p className="mk-body">
+        <section className="mk-tile mk-tile--white">
+          <div className="mk-copy">
+            <h2>If people come back, a card fits.</h2>
+            <p className="mk-text">
               Salons, car washes, food trucks, pet groomers, and tea shops all run the same way: stamps or points, a
               reward they can see coming, and a card that never gets left at home. Read{" "}
               <Link href="/digital-punch-card">how digital punch cards work</Link>, or see what it costs on{" "}
               <Link href="/pricing">pricing</Link>.
             </p>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <ClosingCta line="Your regulars are already here. Give them a card they will keep." />
+        <ClosingCta title="Your regulars are already here." line="Give them a card they will keep." />
+      </main>
 
       <SiteFooter />
     </div>

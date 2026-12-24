@@ -2,8 +2,7 @@
 // Brazos Valley page, and the digital punch card guide.
 
 import type { Metadata } from "next";
-import Link from "next/link";
-import { arrow } from "@/components/marketing/SiteChrome";
+import { StartButtons } from "@/components/marketing/SiteChrome";
 
 export const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://repassconnect.com";
 
@@ -66,60 +65,86 @@ export function faqPage(items: { q: string; a: string }[]) {
   };
 }
 
-export function FaqSection({ title, items, grey }: { title: string; items: { q: string; a: string }[]; grey?: boolean }) {
+/** Questions in one centered column. */
+export function FaqSection({ title, items, id }: { title: string; items: { q: string; a: string }[]; id?: string }) {
   return (
-    <section className={`mk-section mk-v3${grey ? " mk-section--grey" : ""}`}>
-      <div className="mk-wrap mk-faq-grid">
-        <div className="mk-head">
-          <p className="mk-kicker">Questions</p>
-          <h2 className="mk-title">{title}</h2>
-        </div>
-        <div className="mk-faq">
-          {items.map((item) => (
-            <details key={item.q} className="mk-faq-item">
-              <summary>{item.q}</summary>
-              <p>{item.a}</p>
-            </details>
-          ))}
-        </div>
+    <section id={id} className="mk-tile mk-tile--white">
+      <div className="mk-copy">
+        <h2>{title}</h2>
+      </div>
+      <div className="mk-faq">
+        {items.map((item) => (
+          <details key={item.q} className="mk-faq-item">
+            <summary>{item.q}</summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
       </div>
     </section>
   );
 }
 
-/** The closing band, same as the home page's. */
-export function ClosingCta({ line, sub }: { line: string; sub?: string }) {
+/** The closing tile, the same on every page. */
+export function ClosingCta({ title, line, pricing }: { title: string; line: string; pricing?: boolean }) {
   return (
-    <section className="mk-v3 mk-cta-section">
-      <div className="mk-wrap">
-        <div className="mk-cta-card">
-          <div className="mk-cta-glow" aria-hidden="true" />
-          <div className="mk-cta-copy">
-            <h2>{line}</h2>
-            <p>{sub ?? "First month free, then $24.99 a month per location."}</p>
-          </div>
-          <Link href="/signup" className="mk-btn mk-btn--light">
-            Start your free month {arrow}
-          </Link>
-        </div>
+    <section className="mk-tile">
+      <div className="mk-copy">
+        <h2>{title}</h2>
+        <p className="mk-lead">{line}</p>
+        <StartButtons pricing={pricing} />
       </div>
     </section>
   );
 }
 
-/** Three short points as tiles with no picture. */
-export function PointTiles({ points }: { points: { title: string; text: string }[] }) {
+/** Three short points, centered side by side. Numbered when they are steps. */
+export function PointTiles({ points, numbered }: { points: { title: string; text: string }[]; numbered?: boolean }) {
+  const List = numbered ? "ol" : "ul";
   return (
-    <ul className="mk-tiles mk-tiles--3 mk-points">
-      {points.map((p) => (
-        <li key={p.title} className="mk-tile mk-tile--static">
-          <div className="mk-tile-copy">
-            <p className="mk-tile-text">
-              <b>{p.title}</b> {p.text}
-            </p>
-          </div>
+    <List className="mk-three">
+      {points.map((p, i) => (
+        <li key={p.title}>
+          {numbered && (
+            <span className="mk-num" aria-hidden="true">
+              {i + 1}
+            </span>
+          )}
+          <h3>{p.title}</h3>
+          <p>{p.text}</p>
         </li>
       ))}
-    </ul>
+    </List>
+  );
+}
+
+/** Set up in three steps, used on the home page and every shop page. */
+export function HowItWorks() {
+  return (
+    <section id="how" className="mk-tile mk-tile--white">
+      <div className="mk-copy">
+        <h2>Set up once. Then it runs.</h2>
+        <p className="mk-lead">Three steps, and no app for anyone to download.</p>
+      </div>
+      <div className="mk-wrap">
+        <PointTiles
+          numbered
+          points={[
+            { title: "Design your card", text: "Your name, colors, logo, and reward, with a live preview of the Apple and Google cards." },
+            { title: "Put the code on your counter", text: "Customers scan it, add their name and email, and your card is in their wallet." },
+            { title: "Connect your register", text: "Link Square, Clover, or Stripe. Each sale with a known customer on it earns the point by itself." },
+          ]}
+        />
+        <div className="mk-works">
+          Works with what you already have
+          <ul>
+            <li>Square</li>
+            <li>Clover</li>
+            <li>Stripe</li>
+            <li>Apple Wallet</li>
+            <li>Google Wallet</li>
+          </ul>
+        </div>
+      </div>
+    </section>
   );
 }
