@@ -9,23 +9,32 @@ export async function GET(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Clover hands us the merchant_id when the merchant launches the app from
+  // their own dashboard; the authorize call needs it carried through.
+  const launchedFrom = request.nextUrl.searchParams.get("merchant_id") || "";
+  const merchantId = /^[A-Za-z0-9]{1,32}$/.test(launchedFrom) ? launchedFrom : undefined;
+
   if (!user) {
-    return NextResponse.redirect(new URL("/login?redirectTo=/dashboard/settings/connections", request.url));
+    // Keep the merchant_id through login. The Connections page then offers
+    // "Finish connecting Clover" with it.
+    const next = `/dashboard/settings/connections${merchantId ? `?merchant_id=${merchantId}` : ""}`;
+    const login = new URL("/login", request.url);
+    login.searchParams.set("redirectTo", next);
+    return NextResponse.redirect(login);
   }
 
-  const { data: business, error } = await supabase
+  const { data: business } = await supabase
     .from("businesses")
     .select("id")
     .eq("owner_user_id", user.id)
-    .single();
+    .maybeSingle();
 
-  if (error || !business) {
-    return NextResponse.json({ error: "Business not found" }, { status: 404 });
+  // Signed in but no shop yet: set that up first. Opening Repass Connect from
+  // Clover again afterwards picks up here.
+  if (!business) {
+    return NextResponse.redirect(new URL("/onboarding", request.url));
   }
 
-  // Clover hands us the merchant_id when the merchant launches the app from
-  // their own dashboard; the authorize call needs it carried through.
-  const merchantId = request.nextUrl.searchParams.get("merchant_id") || undefined;
   const origin = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
 
   const state = signState(business.id);
