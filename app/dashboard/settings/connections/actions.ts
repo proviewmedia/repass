@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { listCustomers, type PosConnectionRow } from "@/lib/square";
 import { listCustomers as listCloverCustomers, type PosConnectionRow as CloverConnectionRow } from "@/lib/clover";
-import { listCustomers as listStripeCustomers, deauthorize as deauthorizeStripe } from "@/lib/stripe-connect";
+import { listCustomers as listStripeCustomers } from "@/lib/stripe-connect";
 import {
   listCustomers as listShopifyCustomers,
   uninstallApp as uninstallShopifyApp,
@@ -132,25 +132,11 @@ export async function importSquareCustomers() {
   redirect(`/dashboard/settings/connections?imported=${imported}&skipped=${skipped}`);
 }
 
+// Stripe has no call for removing an installed app, so this stops us using the
+// account and the page tells the owner how to remove the app itself.
 export async function disconnectStripeConnect() {
   const supabase = await createClient();
   const businessId = await getOwnedBusinessId(supabase);
-
-  const { data: connection } = await supabase
-    .from("pos_connections")
-    .select("external_merchant_id")
-    .eq("business_id", businessId)
-    .eq("provider", "stripe")
-    .is("disconnected_at", null)
-    .maybeSingle<{ external_merchant_id: string }>();
-
-  // Revoke on Stripe's side as well, so the grant actually ends rather than
-  // just going unused. A failure here shouldn't block disconnecting locally.
-  if (connection) {
-    await deauthorizeStripe(connection.external_merchant_id).catch((err) =>
-      console.error("Failed to deauthorize Stripe account", err),
-    );
-  }
 
   await supabase
     .from("pos_connections")

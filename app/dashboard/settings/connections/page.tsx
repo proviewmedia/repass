@@ -16,6 +16,7 @@ import {
   importShopifyCustomers,
   setShopifyOnlineOrders,
 } from "./actions";
+import { isStripeAppConfigured } from "@/lib/stripe-connect";
 
 export default async function ConnectionsPage({
   searchParams: searchParamsPromise,
@@ -66,6 +67,8 @@ export default async function ConnectionsPage({
     .is("disconnected_at", null)
     .maybeSingle();
 
+  const stripeAvailable = isStripeAppConfigured();
+
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <p className="text-[14.5px] text-muted-foreground">
@@ -94,7 +97,12 @@ export default async function ConnectionsPage({
         {searchParams.connected === "stripe" && (
           <Alert>Stripe connected — new payments will start earning points.</Alert>
         )}
-        {searchParams.disconnected === "stripe" && <Alert>Stripe disconnected.</Alert>}
+        {searchParams.disconnected === "stripe" && (
+          <Alert>
+            Stripe disconnected. Payments no longer earn points. To remove our access completely, uninstall Repass
+            Connect under Installed apps in your Stripe settings.
+          </Alert>
+        )}
         {searchParams.connected === "shopify" && (
           <Alert>Shopify connected. New in-store sales will start earning points.</Alert>
         )}
@@ -241,7 +249,7 @@ export default async function ConnectionsPage({
                     <CheckCircle2 className="h-3.5 w-3.5" /> Connected
                   </>
                 ) : (
-                  "Not connected"
+                  stripeAvailable ? "Not connected" : "Coming soon"
                 )}
               </Badge>
             </CardHeader>
@@ -260,13 +268,15 @@ export default async function ConnectionsPage({
                     </Button>
                   </form>
                 </div>
-              ) : (
+              ) : stripeAvailable ? (
                 <Button asChild size="sm" className="w-fit rounded-full">
                   <a href="/api/stripe-connect/connect">
                     <PlugZap className="h-4 w-4" />
                     Connect Stripe
                   </a>
                 </Button>
+              ) : (
+                <p className="text-[13.5px] text-muted-foreground">We&apos;re finishing this one with Stripe.</p>
               )}
             </CardContent>
           </Card>
