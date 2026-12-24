@@ -66,3 +66,29 @@ export function verifyState(state: string): { businessId: string } | null {
 
   return { businessId };
 }
+
+// The connection code an owner copies from Repass Connect into the Shopify app
+// to join a store to the program they already have. Signed over its own prefix,
+// so an OAuth state (which travels through other companies' URLs) can't be used
+// as one.
+const LINK_CODE_TTL_MS = 15 * 60 * 1000;
+
+function linkSignature(payload: string): string {
+  return createHmac("sha256", getStateSecret()).update(`shopify-link:${payload}`).digest("base64url");
+}
+
+export function signLinkCode(businessId: string, now = Date.now()): string {
+  const payload = Buffer.from(`${businessId}:${now + LINK_CODE_TTL_MS}`).toString("base64url");
+  return `${payload}.${linkSignature(payload)}`;
+}
+
+export function verifyLinkCode(code: string, now = Date.now()): { businessId: string } | null {
+  const [payload, signature, extra] = code.trim().split(".");
+  if (!payload || !signature || extra !== undefined) return null;
+  const a = Buffer.from(signature);
+  const b = Buffer.from(linkSignature(payload));
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  const [businessId, expiresAt] = Buffer.from(payload, "base64url").toString("utf8").split(":");
+  if (!businessId || !(Number(expiresAt) > now)) return null;
+  return { businessId };
+}

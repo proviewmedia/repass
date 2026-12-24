@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import { trialDays } from "@/lib/subscription";
+import { shopifyBillingEnabled } from "@/lib/shopify-billing";
 import { CLOVER_LAUNCH_COOKIE, cloverBillingEnabled, isCloverMerchantId } from "@/lib/clover-billing";
 
 export async function GET(request: NextRequest) {
@@ -28,6 +29,20 @@ export async function GET(request: NextRequest) {
 
   if (error || !business || business.owner_user_id !== user.id) {
     return NextResponse.json({ error: "Business not found" }, { status: 404 });
+  }
+
+  // A shop connected to Shopify pays Shopify, from inside its Shopify admin.
+  if (shopifyBillingEnabled()) {
+    const { data: shopify } = await supabase
+      .from("pos_connections")
+      .select("id")
+      .eq("business_id", business.id)
+      .eq("provider", "shopify")
+      .is("disconnected_at", null)
+      .maybeSingle();
+    if (shopify) {
+      return NextResponse.redirect(new URL("/dashboard/settings/billing", request.url));
+    }
   }
 
   // A shop that came from Clover pays Clover. Never take a card here too.

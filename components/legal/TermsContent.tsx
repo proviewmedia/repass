@@ -71,6 +71,11 @@ export default function TermsContent() {
               plan in Clover. There is no yearly plan through Clover.
             </p>
             <p>
+              If you subscribe through the Shopify App Store, Shopify, not Stripe, charges you on your Shopify bill at
+              the price shown there. You change or cancel that plan in your Shopify admin, and uninstalling Repass
+              Connect there ends it.
+            </p>
+            <p>
               If a payment fails, your account&apos;s customer-facing sign-up page may be paused until payment is
               resolved. We may change our pricing on a going-forward basis with notice to active subscribers before
               the change takes effect on their next billing cycle.
@@ -88,7 +93,7 @@ export default function TermsContent() {
             </ul>
           </Section>
 
-          <Section title="6. Payment and point-of-sale integrations (Square, Clover, Stripe)">
+          <Section title="6. Payment and point-of-sale integrations (Square, Shopify, Clover, Stripe)">
             <p>
               If you connect a supported point-of-sale or payment system, Repass Connect requests only the minimum data
               needed to match a completed sale to one of your enrolled customers and award them a point: the
@@ -123,7 +128,7 @@ export default function TermsContent() {
             <p>
               Repass Connect relies on third-party services to operate, including Stripe (billing), Supabase (database and
               authentication), Apple and Google (Apple Wallet and Google Wallet cards), Resend (transactional email), Vercel
-              (hosting), and, if you connect them, Square, Clover, and/or your own Stripe account. Your use of
+              (hosting), and, if you connect them, Square, Shopify, Clover, and/or your own Stripe account. Your use of
               Repass Connect is also subject to those providers&apos; own terms where applicable. We are not responsible
               for outages or issues originating from a third-party provider outside our control.
             </p>

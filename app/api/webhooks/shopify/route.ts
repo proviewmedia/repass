@@ -7,8 +7,12 @@ import {
   isValidShopDomain,
   orderContact,
   verifyWebhookHmac,
+  type ShopifyConnectionRow,
   type ShopifyOrderPayload,
 } from "@/lib/shopify";
+import { endShopifyBilling, syncShopifyBilling } from "@/lib/shopify-billing";
+import { redactCustomer, redactShop } from "@/lib/shopify-app";
+import { sendPrivacyRequestEmail } from "@/lib/resend";
 
 // One endpoint for every Shopify topic: the per-shop subscriptions made at
 // connect time (orders/paid, app/uninstalled) and the three mandatory privacy
@@ -41,44 +45,98 @@ export async function POST(request: NextRequest) {
 
   const admin = createAdminClient();
 
+  try {
+    return await handleTopic(admin, topic, shop, payload, request.headers.get("x-shopify-triggered-at"));
+  } catch (err) {
+    // A 500 makes Shopify send it again later.
+    console.error(`[shopify-webhook] ${topic} failed for shop=${shop}`, err);
+    return NextResponse.json({ error: "Processing failed" }, { status: 500 });
+  }
+}
+
+async function handleTopic(
+  admin: ReturnType<typeof createAdminClient>,
+  topic: string,
+  shop: string,
+  payload: Record<string, unknown>,
+  triggeredAt: string | null,
+) {
   switch (topic) {
     case "orders/paid":
       return handleOrderPaid(admin, shop, payload as ShopifyOrderPayload);
 
-    case "app/uninstalled":
-      // The owner removed Repass from their Shopify admin; reflect it so the
-      // Connections page doesn't keep claiming they're connected.
-      await admin
+    case "app/uninstalled": {
+      // The owner removed Repass Connect in their Shopify admin; reflect it so
+      // we don't keep claiming they're connected. Shopify can deliver late or
+      // twice, so an uninstall from before a reinstall must not close it.
+      const uninstalledAt = triggeredAt && !Number.isNaN(Date.parse(triggeredAt)) ? new Date(triggeredAt) : new Date();
+      const { data: newer, error: newerError } = await admin
+        .from("pos_connections")
+        .select("id")
+        .eq("provider", "shopify")
+        .eq("external_merchant_id", shop)
+        .is("disconnected_at", null)
+        .gt("connected_at", uninstalledAt.toISOString())
+        .limit(1);
+      if (newerError) throw newerError;
+      if (newer && newer.length > 0) {
+        console.info(`[shopify-webhook] ignored an uninstall from before shop=${shop} came back`);
+        return NextResponse.json({ received: true });
+      }
+      const { error } = await admin
         .from("pos_connections")
         .update({ disconnected_at: new Date().toISOString() })
         .eq("provider", "shopify")
         .eq("external_merchant_id", shop)
         .is("disconnected_at", null);
+      if (error) throw error;
+      await endShopifyBilling(admin, shop);
       console.info(`[shopify-webhook] app uninstalled by shop=${shop}`);
       return NextResponse.json({ received: true });
+    }
+
+    case "app_subscriptions/update": {
+      // The notice itself isn't proof of payment (Shopify says so), only a
+      // reason to ask now instead of waiting for the daily check.
+      const { data: connection, error } = await admin
+        .from("pos_connections")
+        .select("id, business_id, external_merchant_id, access_token, refresh_token, token_expires_at")
+        .eq("provider", "shopify")
+        .eq("external_merchant_id", shop)
+        .is("disconnected_at", null)
+        .maybeSingle<ShopifyConnectionRow>();
+      if (error) throw error;
+      if (connection) await syncShopifyBilling(admin, connection);
+      return NextResponse.json({ received: true });
+    }
 
     case "shop/redact":
-      // Sent 48 hours after uninstall: erase what we hold for the shop, which
-      // is the connection row and its encrypted tokens. Point history stays,
-      // because it belongs to the Repass business's own loyalty program.
-      await admin.from("pos_connections").delete().eq("provider", "shopify").eq("external_merchant_id", shop);
-      console.info(`[shopify-webhook] shop/redact: removed connection for shop=${shop}`);
+      // Sent 48 hours after uninstall: erase what we hold for the shop. That is
+      // the connection and its tokens, plus the whole program when it only
+      // existed inside Shopify. A shop with its own Repass Connect log in keeps
+      // its program, which it runs apart from Shopify.
+      await redactShop(admin, shop);
+      console.info(`[shopify-webhook] shop/redact: erased shop=${shop}`);
       return NextResponse.json({ received: true });
 
-    case "customers/data_request":
-    case "customers/redact":
-      // Repass stores no copy of Shopify customer records: an order is read
-      // once to find an enrolled loyalty customer and then dropped. Loyalty
-      // members are enrolled with the shop's Repass program directly, so a
-      // request about them goes through Repass's own privacy process. Logged
-      // (ids only, no contact details) so it can be answered within Shopify's
-      // 30 day window.
-      console.info(
-        `[shopify-webhook] ${topic} received for shop=${shop} customer=${
-          (payload.customer as { id?: number } | undefined)?.id ?? "unknown"
-        }; no Shopify customer data is stored`,
-      );
+    case "customers/redact": {
+      const customer = (payload.customer ?? {}) as { id?: number; email?: string | null; phone?: string | null };
+      const erased = await redactCustomer(admin, shop, {
+        email: customer.email ?? null,
+        phone: customer.phone ?? null,
+      });
+      console.info(`[shopify-webhook] customers/redact shop=${shop} customer=${customer.id ?? "unknown"} erased=${erased}`);
       return NextResponse.json({ received: true });
+    }
+
+    case "customers/data_request": {
+      // A person has to answer this within 30 days, so it goes to our inbox.
+      // Ids only: the email names no customer.
+      const customer = (payload.customer ?? {}) as { id?: number };
+      await sendPrivacyRequestEmail(shop, String(customer.id ?? "unknown"));
+      console.info(`[shopify-webhook] customers/data_request shop=${shop} customer=${customer.id ?? "unknown"}`);
+      return NextResponse.json({ received: true });
+    }
 
     default:
       console.info(`[shopify-webhook] ignored: topic=${topic || "(none)"} shop=${shop}`);

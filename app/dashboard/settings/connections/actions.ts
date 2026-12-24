@@ -7,11 +7,12 @@ import { listCustomers as listCloverCustomers, type PosConnectionRow as CloverCo
 import { cloverBillingEnabled } from "@/lib/clover-billing";
 import { listCustomers as listStripeCustomers } from "@/lib/stripe-connect";
 import {
-  listCustomers as listShopifyCustomers,
   uninstallApp as uninstallShopifyApp,
   ShopifyReconnectRequired,
   type ShopifyConnectionRow,
 } from "@/lib/shopify";
+import { importShopifyCustomersInto } from "@/lib/shopify-import";
+import { shopifyBillingEnabled } from "@/lib/shopify-billing";
 
 export async function disconnectSquare() {
   const supabase = await createClient();
@@ -330,8 +331,26 @@ export async function disconnectShopify() {
   // grant actually ends. A failure (for example an expired refresh token)
   // shouldn't block disconnecting locally; the owner can still remove the app
   // in their Shopify admin.
+  // The exception is a shop that pays through Shopify: only an uninstall stops
+  // those charges, so it must not look disconnected while Shopify keeps billing.
   if (connection) {
-    await uninstallShopifyApp(connection).catch((err) => console.error("Failed to uninstall Shopify app", err));
+    try {
+      await uninstallShopifyApp(connection);
+    } catch (err) {
+      console.error("Failed to uninstall Shopify app", err);
+      if (shopifyBillingEnabled()) {
+        const { data: subscription } = await supabase
+          .from("shopify_subscriptions")
+          .select("is_payer")
+          .eq("business_id", businessId)
+          .maybeSingle();
+        if (subscription?.is_payer) {
+          redirect(
+            "/dashboard/settings/connections?error=Shopify bills you for Repass Connect. To stop, uninstall it in your Shopify admin.",
+          );
+        }
+      }
+    }
   }
 
   await supabase
@@ -359,60 +378,18 @@ export async function importShopifyCustomers() {
     redirect("/dashboard/settings/connections?error=Connect Shopify first.");
   }
 
-  const { data: existingCustomers } = await supabase
-    .from("customers")
-    .select("email")
-    .eq("business_id", businessId)
-    .is("removed_at", null);
-
-  const existingEmails = new Set((existingCustomers || []).map((c) => (c.email || "").toLowerCase()).filter(Boolean));
-
-  let shopifyCustomers;
+  let result;
   try {
-    shopifyCustomers = await listShopifyCustomers(connection!);
+    result = await importShopifyCustomersInto(supabase, connection!);
   } catch (err) {
-    console.error("Failed to list Shopify customers", err);
+    console.error("Failed to import Shopify customers", err);
     if (err instanceof ShopifyReconnectRequired) {
       redirect("/dashboard/settings/connections?error=Shopify needs you to reconnect before importing. Press Reconnect.");
     }
     redirect("/dashboard/settings/connections?error=Couldn't read customers from Shopify. Please try again.");
   }
 
-  let imported = 0;
-  let skipped = 0;
-
-  for (const sc of shopifyCustomers!) {
-    const email = sc.email?.trim().toLowerCase();
-    if (!email) {
-      skipped++;
-      continue;
-    }
-    if (existingEmails.has(email)) {
-      skipped++;
-      continue;
-    }
-
-    const { error } = await supabase.from("customers").insert({
-      business_id: businessId,
-      first_name: sc.firstName || email.split("@")[0],
-      last_name: sc.lastName,
-      email,
-      phone: sc.phone,
-      points_balance: 0,
-      last_notification: " ",
-    });
-
-    if (error) {
-      console.error("Failed to import Shopify customer", error);
-      skipped++;
-      continue;
-    }
-
-    existingEmails.add(email);
-    imported++;
-  }
-
-  redirect(`/dashboard/settings/connections?imported=${imported}&skipped=${skipped}`);
+  redirect(`/dashboard/settings/connections?imported=${result!.imported}&skipped=${result!.skipped}`);
 }
 
 // The owner's choice of whether Shopify online orders earn points, on top of

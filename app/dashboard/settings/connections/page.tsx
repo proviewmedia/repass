@@ -15,6 +15,9 @@ import {
   importShopifyCustomers,
   setShopifyOnlineOrders,
 } from "./actions";
+import { CopyButton } from "@/components/copy-button";
+import { signLinkCode } from "@/lib/crypto";
+import { shopifyAppUrl } from "@/lib/shopify";
 import { setupRequestHref } from "@/lib/contact";
 import { isStripeAppConfigured } from "@/lib/stripe-connect";
 
@@ -31,6 +34,30 @@ function ContactForSetup({ register }: { register: string }) {
           <span className="sr-only">(opens in a new tab)</span>
         </a>
       </Button>
+    </div>
+  );
+}
+
+// Shopify only allows its app to be installed from Shopify, so once the listing
+// is up the owner gets it there and brings a code that joins the two.
+function ShopifyInstall({ listingUrl, code }: { listingUrl: string; code: string }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-[13.5px] text-muted-foreground">
+        <li>Install Repass Connect from the Shopify App Store.</li>
+        <li>When it opens in your Shopify admin, choose &ldquo;I already use Repass Connect&rdquo;.</li>
+        <li>Paste the code below. It works for 15 minutes.</li>
+      </ol>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button asChild size="sm" className="w-fit rounded-full">
+          <a href={listingUrl} target="_blank" rel="noopener">
+            <ShoppingBag className="h-4 w-4" />
+            Get it on Shopify
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        </Button>
+        <CopyButton value={code} label="Copy connection code" />
+      </div>
     </div>
   );
 }
@@ -84,6 +111,8 @@ export default async function ConnectionsPage({
     .is("disconnected_at", null)
     .maybeSingle();
 
+  const shopifyListingUrl = process.env.SHOPIFY_LISTING_URL;
+  const shopifyAdminUrl = shopifyConnection ? shopifyAppUrl(shopifyConnection.external_merchant_id) : null;
   const stripeAvailable = isStripeAppConfigured();
 
   return (
@@ -214,7 +243,7 @@ export default async function ConnectionsPage({
                     <CheckCircle2 className="h-3.5 w-3.5" /> Connected
                   </>
                 ) : (
-                  "Set up on request"
+                  shopifyListingUrl ? "Not connected" : "Set up on request"
                 )}
               </Badge>
             </CardHeader>
@@ -244,9 +273,16 @@ export default async function ConnectionsPage({
                       </Button>
                     </form>
                     <Button asChild variant="ghost" size="sm" className="rounded-full">
-                      <a href={`/api/shopify/connect?shop=${encodeURIComponent(shopifyConnection.external_merchant_id)}`} target="_blank" rel="noopener">
+                      <a
+                        href={
+                          shopifyAdminUrl ??
+                          `/api/shopify/connect?shop=${encodeURIComponent(shopifyConnection.external_merchant_id)}`
+                        }
+                        target="_blank"
+                        rel="noopener"
+                      >
                         <PlugZap className="h-4 w-4" />
-                        Reconnect
+                        {shopifyAdminUrl ? "Open in Shopify" : "Reconnect"}
                         <span className="sr-only">(opens in a new tab)</span>
                       </a>
                     </Button>
@@ -258,7 +294,11 @@ export default async function ConnectionsPage({
                   </div>
                 </div>
               ) : (
-                <ContactForSetup register="Shopify" />
+                shopifyListingUrl ? (
+                  <ShopifyInstall listingUrl={shopifyListingUrl} code={signLinkCode(business!.id)} />
+                ) : (
+                  <ContactForSetup register="Shopify" />
+                )
               )}
             </CardContent>
           </Card>

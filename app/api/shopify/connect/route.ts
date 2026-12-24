@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { signState } from "@/lib/crypto";
-import { buildAuthorizeUrl, normalizeShopDomain } from "@/lib/shopify";
+import { buildAuthorizeUrl, normalizeShopDomain, shopifyAppUrl } from "@/lib/shopify";
 
 // Two ways in, both GET:
 // - The "Connect Shopify" form on the Connections page, with ?shop=<what the
@@ -14,6 +14,11 @@ export async function GET(request: NextRequest) {
   const settingsPath = "/dashboard/settings/connections";
   const rawShop = request.nextUrl.searchParams.get("shop");
   const shop = normalizeShopDomain(rawShop);
+
+  // Once the version inside the Shopify admin is released, that is where a
+  // store connects. This route stays so old links still lead somewhere.
+  const embedded = shop && shopifyAppUrl(shop);
+  if (embedded) return NextResponse.redirect(embedded);
 
   const supabase = await createClient();
   const {

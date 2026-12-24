@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { buildCustomerCardEmail, loadCustomerCardEmail } from "@/lib/emails/customer-card";
 import { buildBusinessWelcomeEmail } from "@/lib/emails/business-welcome";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { buildUnpaidFollowupEmail } from "@/lib/emails/unpaid-followup";
 
 let cached: Resend | null = null;
@@ -53,4 +54,18 @@ export async function sendWalletLinkEmail(
 /** The one week reminder for owners who signed up but haven't gone live (lib/emails/unpaid-followup.ts). */
 export async function sendUnpaidFollowupEmail(to: string, opts: { businessName: string | null; baseUrl: string }) {
   await send({ to, ...buildUnpaidFollowupEmail({ email: to, ...opts }) });
+}
+
+/** Tells us a shopper asked a Shopify store for their data. We have 30 days to answer the store. */
+export async function sendPrivacyRequestEmail(shop: string, shopifyCustomerId: string) {
+  const text =
+    `A customer of ${shop} asked for the data the store holds about them.\n\n` +
+    `Shopify customer id: ${shopifyCustomerId}\n\n` +
+    `Look them up in that store's loyalty program and send the store what we hold within 30 days.`;
+  await send({
+    to: CONTACT_EMAIL,
+    subject: `Shopify data request: ${shop}`,
+    text,
+    html: `<p>${text.replace(/\n\n/g, "</p><p>")}</p>`,
+  });
 }
