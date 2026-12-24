@@ -26,7 +26,7 @@ export const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: "Which point of sale systems do you work with?",
-    a: "Square, Clover, and Stripe. Toast is not available: they are not accepting new developers onto their integration platform at the moment. If you are on a system we do not support, the counter QR code and the dashboard both work on their own, with no till connection at all.",
+    a: "Square today, with Clover and Stripe coming soon. Toast is not available: they are not accepting new developers onto their integration platform at the moment. If you are on a system we do not support, the counter QR code and the dashboard both work on their own, with no till connection at all.",
   },
   {
     q: "Does the card update itself?",

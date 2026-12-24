@@ -113,7 +113,7 @@ export default function DigitalPunchCardGuide() {
 
             <h2>Letting the register do the counting</h2>
             <p>
-              The best stamp is the one nobody has to remember. If you use Square, Clover, or Stripe, Repass Connect
+              The best stamp is the one nobody has to remember. If you use Square, Repass Connect
               can add the point when a sale has a known customer on it. Without a connected register, customers scan a
               check in code on your counter, or you add the stamp from your dashboard.
             </p>

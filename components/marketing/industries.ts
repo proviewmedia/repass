@@ -30,13 +30,13 @@ export const INDUSTRIES: Industry[] = [
     label: "Coffee shops",
     metaTitle: "Loyalty program for coffee shops: a digital punch card",
     metaDescription:
-      "A coffee punch card that lives in Apple Wallet and Google Wallet. Square, Clover, and Stripe sales add the stamp. $24.99 a month, first month free.",
+      "A coffee punch card that lives in Apple Wallet and Google Wallet. Square sales add the stamp. $24.99 a month, first month free.",
     h1: "A coffee punch card your regulars never forget at home.",
     lede: "Buy nine, get the tenth free, on a card that lives in their phone. Your register adds the stamp while you pull the next shot.",
     points: [
       {
         title: "Fast at a busy counter.",
-        text: "When the sale runs through Square, Clover, or Stripe with their email or phone on it, the stamp lands on its own. No card to find, no stamp to press.",
+        text: "When the sale runs through Square with their email or phone on it, the stamp lands on its own. No card to find, no stamp to press.",
       },
       {
         title: "A nudge on their lock screen.",
@@ -75,7 +75,7 @@ export const INDUSTRIES: Industry[] = [
     points: [
       {
         title: "Stamps from the checkout you use.",
-        text: "Ring up the cut in Square, Clover, or Stripe with the client on the sale, and the stamp adds itself.",
+        text: "Ring up the cut in Square with the client on the sale, and the stamp adds itself.",
       },
       {
         title: "A reason to book the next one.",
@@ -96,7 +96,7 @@ export const INDUSTRIES: Industry[] = [
         a: "No. The card goes into Apple Wallet or Google Wallet, which are already on their phone.",
       },
       {
-        q: "What if I do not use Square, Clover, or Stripe?",
+        q: "What if I do not use Square?",
         a: "The check in code at your station and the dashboard both work with no register connected at all.",
       },
     ],
@@ -108,7 +108,7 @@ export const INDUSTRIES: Industry[] = [
     label: "Bakeries",
     metaTitle: "Bakery loyalty program: a digital stamp card",
     metaDescription:
-      "A bakery stamp card in Apple Wallet and Google Wallet. Stamps from Square, Clover, or Stripe sales, rewards on their lock screen. $24.99 a month, first month free.",
+      "A bakery stamp card in Apple Wallet and Google Wallet. Stamps from Square sales, rewards on their lock screen. $24.99 a month, first month free.",
     h1: "A stamp card for the people who come in for bread every week.",
     lede: "Your Saturday regulars carry your card in their phone, and every loaf and pastry counts toward something sweet.",
     points: [
@@ -122,7 +122,7 @@ export const INDUSTRIES: Industry[] = [
       },
       {
         title: "No line at the counter.",
-        text: "Sales through Square, Clover, or Stripe with a known customer on them earn the stamp with nobody lifting a finger.",
+        text: "Sales through Square with a known customer on them earn the stamp with nobody lifting a finger.",
       },
     ],
     faq: [
@@ -186,7 +186,7 @@ export const INDUSTRIES: Industry[] = [
     label: "Boutiques",
     metaTitle: "Boutique and retail loyalty program: a wallet rewards card",
     metaDescription:
-      "A rewards card for boutiques and local retail in Apple Wallet and Google Wallet. Visits from Square, Clover, or Stripe earn rewards like money off. First month free.",
+      "A rewards card for boutiques and local retail in Apple Wallet and Google Wallet. Visits from Square earn rewards like money off. First month free.",
     h1: "A rewards card for the shoppers who come back to browse.",
     lede: "Five visits, then money off the next one. It lives in their phone, so they always have it when they walk in.",
     points: [
@@ -196,7 +196,7 @@ export const INDUSTRIES: Industry[] = [
       },
       {
         title: "Bring in the customers you have.",
-        text: "Already have customers in Square, Clover, or Stripe? Bring them in with one import.",
+        text: "Already have customers in Square? Bring them in with one import.",
       },
       {
         title: "Your look, on their phone.",
@@ -231,7 +231,7 @@ export const INDUSTRIES: Industry[] = [
     points: [
       {
         title: "Earned on every bunch.",
-        text: "Sales through Square, Clover, or Stripe with the customer on them add the stamp by themselves.",
+        text: "Sales through Square with the customer on them add the stamp by themselves.",
       },
       {
         title: "In their phone, near your door.",

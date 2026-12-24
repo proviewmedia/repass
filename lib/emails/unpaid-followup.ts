@@ -33,7 +33,7 @@ export function buildUnpaidFollowupEmail(opts: {
     section(
       heading("What Repass does") +
         point("A card in their phone.", "Your loyalty card lives in Apple Wallet and Google Wallet. No app to download, no paper card to lose.") +
-        point("Points add themselves.", "Connect Square, Clover or Stripe, and every sale with a customer on it earns points on its own.") +
+        point("Points add themselves.", "Connect Square, and every sale with a customer on it earns points on its own.") +
         point("They always know where they stand.", "The card updates on their phone after each visit and tells them when a reward is ready."),
       "4px 32px 8px",
     ),
@@ -78,7 +78,7 @@ export function buildUnpaidFollowupEmail(opts: {
       "",
       "What Repass does",
       "A card in their phone. Your loyalty card lives in Apple Wallet and Google Wallet. No app to download, no paper card to lose.",
-      "Points add themselves. Connect Square, Clover or Stripe, and every sale with a customer on it earns points on its own.",
+      "Points add themselves. Connect Square, and every sale with a customer on it earns points on its own.",
       "They always know where they stand. The card updates on their phone after each visit and tells them when a reward is ready.",
       "",
       "Your customers are ready",

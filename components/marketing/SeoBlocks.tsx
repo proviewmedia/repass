@@ -131,18 +131,17 @@ export function HowItWorks() {
           points={[
             { title: "Design your card", text: "Your name, colors, logo, and reward, with a live preview of the Apple and Google cards." },
             { title: "Put the code on your counter", text: "Customers scan it, add their name and email, and your card is in their wallet." },
-            { title: "Connect your register", text: "Link Square, Clover, or Stripe. Each sale with a known customer on it earns the point by itself." },
+            { title: "Connect your register", text: "Link Square, and each sale with a known customer on it earns the point by itself." },
           ]}
         />
         <div className="mk-works">
           Works with what you already have
           <ul>
             <li>Square</li>
-            <li>Clover</li>
-            <li>Stripe</li>
             <li>Apple Wallet</li>
             <li>Google Wallet</li>
           </ul>
+          <p>Clover and Stripe are coming soon.</p>
         </div>
       </div>
     </section>

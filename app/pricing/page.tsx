@@ -16,8 +16,8 @@ export const metadata: Metadata = {
 const INCLUDED = [
   "Apple Wallet and Google Wallet cards",
   "Unlimited customers",
-  "Points from Square, Clover, and Stripe sales",
-  "Import your customers from Square, Clover, or Stripe",
+  "Points from Square sales, with Clover and Stripe coming soon",
+  "Import your customers from Square",
   "Sign up and check in codes for your counter",
   "Card design with your colors, logo, and reward",
   "Lock screen updates and reward alerts",
@@ -109,7 +109,6 @@ export default function PricingPage() {
                 </li>
               ))}
             </ul>
-            <p className="mk-fine">Payments handled by Stripe.</p>
           </div>
         </section>
 

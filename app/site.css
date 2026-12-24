@@ -177,6 +177,7 @@ html:has(.mk) { scroll-padding-top: 48px; }
 
 .mk-works { margin: 56px 0 0; text-align: center; color: var(--mk-soft); font-size: 15px; }
 .mk-works ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 34px; }
+.mk-works p { margin: 14px 0 0; }
 .mk-works li { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; color: var(--mk-ink); }
 
 .mk-related { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }

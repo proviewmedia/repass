@@ -14,7 +14,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://repassconnect.com";
 
 const TITLE = "Digital loyalty and punch cards for small businesses | Repass Connect";
 const DESCRIPTION =
-  "Build loyal customers with a digital punch card in Apple Wallet and Google Wallet. Square, Clover, and Stripe sales add the stamps. $24.99 a month, first month free.";
+  "Build loyal customers with a digital punch card in Apple Wallet and Google Wallet. Square sales add the stamps. $24.99 a month, first month free.";
 
 export const metadata: Metadata = {
   // Required for Next.js to resolve the relative URLs below into absolute
@@ -39,7 +39,6 @@ export const metadata: Metadata = {
     "coffee shop loyalty program",
     "rewards program for small business",
     "Square loyalty integration",
-    "Clover loyalty integration",
     "loyalty program College Station TX",
     "loyalty program Bryan TX",
   ],

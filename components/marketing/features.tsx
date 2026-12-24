@@ -57,15 +57,15 @@ export const FEATURES: Feature[] = [
     tileTitle: "Points from every sale.",
     tileLine: "When a known customer pays, the point adds itself.",
     headline: "Let the register do the counting.",
-    lede: "Connect Square, Clover, or Stripe once. When a sale has a known customer on it, the point lands on their card, and nobody behind the counter lifts a finger.",
+    lede: "Connect Square once. When a sale has a known customer on it, the point lands on their card, and nobody behind the counter lifts a finger.",
     points: [
       {
         title: "The register you already have",
-        text: "Square, Clover, or Stripe, connected in a few clicks from your dashboard.",
+        text: "Square, connected in a few clicks from your dashboard. Clover and Stripe are coming soon.",
       },
       {
         title: "Bring your customers",
-        text: "Already have customers in Square, Clover, or Stripe? Bring them in with one import.",
+        text: "Already have customers in Square? Bring them in with one import.",
       },
       {
         title: "No register? Still fine",
@@ -172,7 +172,7 @@ export async function FeatureVisual({ slug, size = "tile" }: { slug: FeatureSlug
                     <CheckCircle2 className="h-3.5 w-3.5" /> Connected
                   </>
                 ) : (
-                  "Connect"
+                  "Coming soon"
                 )}
               </Badge>
             </div>

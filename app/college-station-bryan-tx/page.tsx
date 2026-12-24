@@ -24,7 +24,7 @@ import "../site.css";
 const PATH = "/college-station-bryan-tx";
 const TITLE = "Customer loyalty program for College Station and Bryan, TX businesses";
 const DESCRIPTION =
-  "Digital punch cards for Bryan and College Station shops, in Apple Wallet and Google Wallet. Works with Square, Clover, and Stripe. First month free.";
+  "Digital punch cards for Bryan and College Station shops, in Apple Wallet and Google Wallet. Works with Square. First month free.";
 
 export const metadata: Metadata = pageMeta({ title: TITLE, description: DESCRIPTION, path: PATH });
 
@@ -35,7 +35,7 @@ const FAQ = [
   },
   {
     q: "Which registers does it work with?",
-    a: "Square, Clover, and Stripe. If your counter runs on something else, the check in code and the dashboard both work with no register connected.",
+    a: "Square today, with Clover and Stripe coming soon. If your counter runs on something else, the check in code and the dashboard both work with no register connected.",
   },
   {
     q: "Do my customers need to download an app?",
@@ -125,7 +125,7 @@ export default async function BrazosValleyPage() {
                 },
                 {
                   title: "The locals who never left.",
-                  text: "Your longtime regulars get the same card, and you can bring them in from Square, Clover, or Stripe with one import.",
+                  text: "Your longtime regulars get the same card, and you can bring them in from Square with one import.",
                 },
               ]}
             />
