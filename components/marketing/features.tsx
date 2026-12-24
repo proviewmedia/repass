@@ -61,7 +61,7 @@ export const FEATURES: Feature[] = [
     points: [
       {
         title: "The register you already have",
-        text: "Square, connected in a few clicks from your dashboard. Clover and Stripe are coming soon.",
+        text: "Square, connected in a few clicks from your dashboard. For Shopify, Clover, or Stripe, contact us about setup.",
       },
       {
         title: "Bring your customers",
@@ -160,6 +160,7 @@ export async function FeatureVisual({ slug, size = "tile" }: { slug: FeatureSlug
           {(
             [
               ["Square", true],
+              ["Shopify", false],
               ["Clover", false],
               ["Stripe", false],
             ] as const
@@ -172,7 +173,7 @@ export async function FeatureVisual({ slug, size = "tile" }: { slug: FeatureSlug
                     <CheckCircle2 className="h-3.5 w-3.5" /> Connected
                   </>
                 ) : (
-                  "Coming soon"
+                  "Contact us"
                 )}
               </Badge>
             </div>

@@ -1,9 +1,8 @@
-import { CheckCircle2, CreditCard, Store, Landmark, PlugZap, ShoppingBag, Users } from "lucide-react";
+import { CheckCircle2, CreditCard, Store, Landmark, PlugZap, ShoppingBag, Users, Mail } from "lucide-react";
 import { getCurrentBusiness } from "@/lib/current-business";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import {
   disconnectSquare,
@@ -16,7 +15,25 @@ import {
   importShopifyCustomers,
   setShopifyOnlineOrders,
 } from "./actions";
+import { setupRequestHref } from "@/lib/contact";
 import { isStripeAppConfigured } from "@/lib/stripe-connect";
+
+// These need an app approved or made for the shop first, so we set them up
+// with the owner. Once that's done, the owner connects from the link we send
+// (/api/clover/connect, /api/shopify/connect?shop=...).
+function ContactForSetup({ register }: { register: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button asChild size="sm" className="w-fit rounded-full">
+        <a href={setupRequestHref(register)} target="_blank" rel="noopener">
+          <Mail className="h-4 w-4" />
+          Contact us about {register}
+          <span className="sr-only">(opens in a new tab)</span>
+        </a>
+      </Button>
+    </div>
+  );
+}
 
 export default async function ConnectionsPage({
   searchParams: searchParamsPromise,
@@ -80,9 +97,10 @@ export default async function ConnectionsPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>Clover sent you here to finish connecting. One more step and sales start earning points.</span>
             <Button asChild size="sm" className="rounded-full">
-              <a href={`/api/clover/connect?merchant_id=${encodeURIComponent(searchParams.merchant_id)}`}>
+              <a href={`/api/clover/connect?merchant_id=${encodeURIComponent(searchParams.merchant_id)}`} target="_blank" rel="noopener">
                 <PlugZap className="h-4 w-4" />
                 Finish connecting Clover
+                <span className="sr-only">(opens in a new tab)</span>
               </a>
             </Button>
           </div>
@@ -152,9 +170,10 @@ export default async function ConnectionsPage({
                     </Button>
                   </form>
                   <Button asChild variant="ghost" size="sm" className="rounded-full">
-                    <a href="/api/square/connect">
+                    <a href="/api/square/connect" target="_blank" rel="noopener">
                       <PlugZap className="h-4 w-4" />
                       Reconnect
+                      <span className="sr-only">(opens in a new tab)</span>
                     </a>
                   </Button>
                   <form action={disconnectSquare}>
@@ -165,9 +184,10 @@ export default async function ConnectionsPage({
                 </div>
               ) : (
                 <Button asChild size="sm" className="w-fit rounded-full">
-                  <a href="/api/square/connect">
+                  <a href="/api/square/connect" target="_blank" rel="noopener">
                     <PlugZap className="h-4 w-4" />
                     Connect Square
+                    <span className="sr-only">(opens in a new tab)</span>
                   </a>
                 </Button>
               )}
@@ -193,7 +213,7 @@ export default async function ConnectionsPage({
                     <CheckCircle2 className="h-3.5 w-3.5" /> Connected
                   </>
                 ) : (
-                  "Not connected"
+                  "Set up on request"
                 )}
               </Badge>
             </CardHeader>
@@ -207,9 +227,10 @@ export default async function ConnectionsPage({
                     </Button>
                   </form>
                   <Button asChild variant="ghost" size="sm" className="rounded-full">
-                    <a href="/api/clover/connect">
+                    <a href="/api/clover/connect" target="_blank" rel="noopener">
                       <PlugZap className="h-4 w-4" />
                       Reconnect
+                      <span className="sr-only">(opens in a new tab)</span>
                     </a>
                   </Button>
                   <form action={disconnectClover}>
@@ -219,12 +240,7 @@ export default async function ConnectionsPage({
                   </form>
                 </div>
               ) : (
-                <Button asChild size="sm" className="w-fit rounded-full">
-                  <a href="/api/clover/connect">
-                    <PlugZap className="h-4 w-4" />
-                    Connect Clover
-                  </a>
-                </Button>
+                <ContactForSetup register="Clover" />
               )}
             </CardContent>
           </Card>
@@ -249,7 +265,7 @@ export default async function ConnectionsPage({
                     <CheckCircle2 className="h-3.5 w-3.5" /> Connected
                   </>
                 ) : (
-                  stripeAvailable ? "Not connected" : "Coming soon"
+                  stripeAvailable ? "Not connected" : "Set up on request"
                 )}
               </Badge>
             </CardHeader>
@@ -270,13 +286,14 @@ export default async function ConnectionsPage({
                 </div>
               ) : stripeAvailable ? (
                 <Button asChild size="sm" className="w-fit rounded-full">
-                  <a href="/api/stripe-connect/connect">
+                  <a href="/api/stripe-connect/connect" target="_blank" rel="noopener">
                     <PlugZap className="h-4 w-4" />
                     Connect Stripe
+                    <span className="sr-only">(opens in a new tab)</span>
                   </a>
                 </Button>
               ) : (
-                <p className="text-[13.5px] text-muted-foreground">We&apos;re finishing this one with Stripe.</p>
+                <ContactForSetup register="Stripe" />
               )}
             </CardContent>
           </Card>
@@ -301,7 +318,7 @@ export default async function ConnectionsPage({
                     <CheckCircle2 className="h-3.5 w-3.5" /> Connected
                   </>
                 ) : (
-                  "Not connected"
+                  "Set up on request"
                 )}
               </Badge>
             </CardHeader>
@@ -331,9 +348,10 @@ export default async function ConnectionsPage({
                       </Button>
                     </form>
                     <Button asChild variant="ghost" size="sm" className="rounded-full">
-                      <a href={`/api/shopify/connect?shop=${encodeURIComponent(shopifyConnection.external_merchant_id)}`}>
+                      <a href={`/api/shopify/connect?shop=${encodeURIComponent(shopifyConnection.external_merchant_id)}`} target="_blank" rel="noopener">
                         <PlugZap className="h-4 w-4" />
                         Reconnect
+                        <span className="sr-only">(opens in a new tab)</span>
                       </a>
                     </Button>
                     <form action={disconnectShopify}>
@@ -344,25 +362,7 @@ export default async function ConnectionsPage({
                   </div>
                 </div>
               ) : (
-                <form action="/api/shopify/connect" method="get" className="flex flex-wrap items-center gap-2">
-                  <label htmlFor="shopify-shop" className="sr-only">
-                    Your Shopify store address
-                  </label>
-                  <Input
-                    id="shopify-shop"
-                    name="shop"
-                    required
-                    placeholder="your-store.myshopify.com"
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    className="h-9 w-full max-w-xs"
-                  />
-                  <Button type="submit" size="sm" className="rounded-full">
-                    <PlugZap className="h-4 w-4" />
-                    Connect Shopify
-                  </Button>
-                </form>
+                <ContactForSetup register="Shopify" />
               )}
             </CardContent>
           </Card>

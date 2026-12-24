@@ -15,7 +15,7 @@ requires `read_write`), so this is a Stripe App: `stripe-app/stripe-app.json`.
 3. `/api/webhooks/stripe-connect` gets `payment_intent.succeeded`, matches the
    payer by email then phone, and awards once per payment.
 
-Until the first three settings below exist, the dashboard says "Coming soon".
+Until the first three settings below exist, the dashboard says to contact us.
 
 ## Settings (Vercel, Production)
 

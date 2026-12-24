@@ -35,7 +35,7 @@ const FAQ = [
   },
   {
     q: "Which registers does it work with?",
-    a: "Square today, with Clover and Stripe coming soon. If your counter runs on something else, the check in code and the dashboard both work with no register connected.",
+    a: "Square connects from your dashboard. For Shopify, Clover, or Stripe, contact us about setup. If your counter runs on something else, the check in code and the dashboard both work with no register connected.",
   },
   {
     q: "Do my customers need to download an app?",

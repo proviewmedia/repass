@@ -1,6 +1,7 @@
 // Shared pieces for the search landing pages: the business type pages, the
 // Brazos Valley page, and the digital punch card guide.
 
+import { setupRequestHref } from "@/lib/contact";
 import type { Metadata } from "next";
 import { StartButtons } from "@/components/marketing/SiteChrome";
 
@@ -141,7 +142,12 @@ export function HowItWorks() {
             <li>Apple Wallet</li>
             <li>Google Wallet</li>
           </ul>
-          <p>Clover and Stripe are coming soon.</p>
+          <p>
+            On Shopify, Clover, or Stripe?{" "}
+            <a href={setupRequestHref()} target="_blank" rel="noopener">
+              Contact us about setup<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </p>
         </div>
       </div>
     </section>

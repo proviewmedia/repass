@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from "@/lib/contact";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { MobileMenu } from "./MobileMenu";
@@ -59,7 +60,7 @@ export function SiteFooter() {
           <p>The shops and people shown on this site are made up for the examples.</p>
           <p>
             Apple Wallet and iPhone are trademarks of Apple Inc. Google Wallet and Android are trademarks of Google LLC.
-            Square, Clover, and Stripe are trademarks of their owners. Repass Connect is independent and is not endorsed
+            Square, Shopify, Clover, and Stripe are trademarks of their owners. Repass Connect is independent and is not endorsed
             by any of them.
           </p>
         </div>
@@ -87,7 +88,7 @@ export function SiteFooter() {
             <h3>Account</h3>
             <Link href="/signup">Get started</Link>
             <Link href="/login">Log in</Link>
-            <a href="mailto:hello@proviewmedia.co">Contact</a>
+            <a href={`mailto:${CONTACT_EMAIL}`}>Contact</a>
           </div>
         </div>
         <div className="mk-foot-bottom">

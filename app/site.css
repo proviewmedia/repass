@@ -178,6 +178,7 @@ html:has(.mk) { scroll-padding-top: 48px; }
 .mk-works { margin: 56px 0 0; text-align: center; color: var(--mk-soft); font-size: 15px; }
 .mk-works ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 34px; }
 .mk-works p { margin: 14px 0 0; }
+.mk .mk-works a { color: var(--mk-accent); text-decoration: underline; text-underline-offset: 3px; }
 .mk-works li { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; color: var(--mk-ink); }
 
 .mk-related { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
@@ -476,3 +477,7 @@ html.mk-modal-open { overflow: hidden; }
   .mk-go { gap: 10px; }
   .mk-btn, .mk-ghost { padding: 0 17px; font-size: 16px; }
 }
+
+/* The sale notice sits under the four registers, not over the last one. */
+.mk .mk-art .mk-fv--register { flex-direction: column; align-items: center; justify-content: flex-start; }
+.mk .mk-art .mk-fv--register .mk-fv-chip { position: relative; left: auto; top: auto; bottom: auto; transform: none; margin: -10px 0 0; }

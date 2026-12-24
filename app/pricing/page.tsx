@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 const INCLUDED = [
   "Apple Wallet and Google Wallet cards",
   "Unlimited customers",
-  "Points from Square sales, with Clover and Stripe coming soon",
+  "Points from Square sales",
   "Import your customers from Square",
   "Sign up and check in codes for your counter",
   "Card design with your colors, logo, and reward",
