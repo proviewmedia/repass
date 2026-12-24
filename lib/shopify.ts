@@ -1,8 +1,10 @@
 // Client for Shopify (https://shopify.dev). Mirrors lib/clover.ts's shape, with
 // the Shopify specifics checked against shopify.dev in December 2026:
 //
-// - Repass is a standalone (not embedded) app, so it installs with the
-//   authorization code grant at https://{shop}/admin/oauth/authorize.
+// - Repass Connect opens inside the Shopify admin (app/shopify). Shopify installs
+//   it, and we swap the ID token it hands us for an API token (exchangeIdToken).
+//   The older authorization code grant (buildAuthorizeUrl) stays for the
+//   standalone version until the embedded one is released in Shopify.
 // - Since Dec 1, 2026 every new app must use EXPIRING offline tokens: the token
 //   request carries expiring=1, the access token lives about an hour and comes
 //   with a refresh token that lives about 90 days and rotates on every refresh.
@@ -25,6 +27,9 @@ export const SHOPIFY_SCOPES = ["read_orders", "read_customers"];
 
 /** The topics registered on each shop at connect time. */
 export const SHOPIFY_WEBHOOK_TOPICS = ["ORDERS_PAID", "APP_UNINSTALLED"] as const;
+
+/** Only a hint to check billing sooner; the daily check covers a missed one. */
+const SHOPIFY_OPTIONAL_TOPICS = ["APP_SUBSCRIPTIONS_UPDATE"] as const;
 
 // Shopify's own documented pattern, anchored at both ends so a value like
 // "shop.myshopify.com.attacker.example" can't pass.
@@ -52,6 +57,40 @@ export function isValidShopDomain(shop: string | null | undefined): shop is stri
   return Boolean(shop && SHOP_DOMAIN_RE.test(shop));
 }
 
+/** Thrown when Shopify won't accept an ID token. A fresh one fixes it. */
+export class ShopifyIdTokenRejected extends Error {}
+
+/**
+ * Checks the ID token App Bridge sends with every request from the embedded
+ * app, and returns the store it was issued for. Null means reject with a 401.
+ */
+export function verifyIdToken(token: string | null | undefined, now = Date.now()): { shop: string } | null {
+  const secret = clientSecret();
+  if (!token || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return null;
+  const [header, payload, signature] = token.split(".");
+  const expected = createHmac("sha256", secret).update(`${header}.${payload}`).digest("base64url");
+  if (!safeEqual(signature, expected)) return null;
+
+  let claims: { aud?: unknown; iss?: unknown; dest?: unknown; exp?: unknown; nbf?: unknown };
+  try {
+    if (JSON.parse(Buffer.from(header, "base64url").toString("utf8")).alg !== "HS256") return null;
+    claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+
+  // Shopify's clock and ours can differ by a moment.
+  const seconds = now / 1000;
+  const skew = 5;
+  if (typeof claims.exp !== "number" || claims.exp + skew <= seconds) return null;
+  if (typeof claims.nbf !== "number" || claims.nbf - skew > seconds) return null;
+  if (claims.aud !== clientId()) return null;
+
+  const shop = typeof claims.dest === "string" ? claims.dest.replace(/^https:\/\//, "") : "";
+  if (!isValidShopDomain(shop) || claims.dest !== `https://${shop}` || claims.iss !== `https://${shop}/admin`) return null;
+  return { shop };
+}
+
 function clientId(): string {
   const id = process.env.SHOPIFY_CLIENT_ID;
   if (!id) throw new Error("SHOPIFY_CLIENT_ID is not set");
@@ -74,6 +113,13 @@ export function buildAuthorizeUrl(shop: string, state: string, origin: string): 
     state,
   });
   return `https://${shop}/admin/oauth/authorize?${params.toString()}`;
+}
+
+/** Where the embedded app opens for a store. Null until it's released in Shopify. */
+export function shopifyAppUrl(shop: string): string | null {
+  const app = process.env.SHOPIFY_APP_HANDLE;
+  if (process.env.SHOPIFY_EMBEDDED !== "on" || !app) return null;
+  return `https://admin.shopify.com/store/${shop.replace(".myshopify.com", "")}/apps/${app}`;
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -150,6 +196,34 @@ export async function exchangeCodeForToken(shop: string, code: string) {
     throw new Error(`Shopify did not grant required scopes: ${missing.join(", ")}`);
   }
   return tokens;
+}
+
+/** Swaps the embedded app's ID token for an expiring offline API token. */
+export async function exchangeIdToken(shop: string, idToken: string) {
+  const res = await fetch(`https://${shop}/admin/oauth/access_token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    body: new URLSearchParams({
+      client_id: clientId(),
+      client_secret: clientSecret(),
+      grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
+      subject_token: idToken,
+      subject_token_type: "urn:ietf:params:oauth:token-type:id_token",
+      requested_token_type: "urn:shopify:params:oauth:token-type:offline-access-token",
+      expiring: "1",
+    }),
+  });
+  if (res.status === 400) throw new ShopifyIdTokenRejected("Shopify rejected the ID token");
+  if (!res.ok) {
+    throw new Error(`Shopify token exchange failed (${res.status}): ${await res.text()}`);
+  }
+  return toTokens((await res.json()) as TokenResponse, "token exchange");
+}
+
+/** The store's id (which Shopify's billing check needs) and its name. */
+export async function fetchShop(shop: string, accessToken: string): Promise<{ id: string; name: string }> {
+  const data = await graphql<{ shop: { id: string; name: string } }>(shop, accessToken, `{ shop { id name } }`);
+  return data.shop;
 }
 
 export interface ShopifyConnectionRow {
@@ -249,7 +323,7 @@ const WEBHOOK_CREATE = `
  */
 export async function registerWebhooks(shop: string, accessToken: string, origin: string): Promise<void> {
   const uri = `${origin}/api/webhooks/shopify`;
-  for (const topic of SHOPIFY_WEBHOOK_TOPICS) {
+  const subscribe = async (topic: string) => {
     const data = await graphql<{
       webhookSubscriptionCreate: { userErrors: Array<{ field?: string[]; message: string }> };
     }>(shop, accessToken, WEBHOOK_CREATE, { topic, webhookSubscription: { uri } });
@@ -259,6 +333,10 @@ export async function registerWebhooks(shop: string, accessToken: string, origin
     if (errors.length > 0) {
       throw new Error(`Shopify webhook ${topic} registration failed: ${errors.map((e) => e.message).join("; ")}`);
     }
+  };
+  for (const topic of SHOPIFY_WEBHOOK_TOPICS) await subscribe(topic);
+  for (const topic of SHOPIFY_OPTIONAL_TOPICS) {
+    await subscribe(topic).catch((err) => console.warn(`[shopify] optional ${topic} webhook not registered`, err));
   }
 }
 

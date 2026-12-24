@@ -123,8 +123,12 @@ export async function getValidAccessToken(connection: PosConnectionRow): Promise
 }
 
 async function apiFetch(connection: PosConnectionRow, path: string): Promise<unknown> {
+  return apiFetchFrom(connection, `/v3/merchants/${connection.external_merchant_id}${path}`);
+}
+
+async function apiFetchFrom(connection: PosConnectionRow, fullPath: string): Promise<unknown> {
   const run = async (accessToken: string) => {
-    const res = await fetch(`${apiBaseUrl()}/v3/merchants/${connection.external_merchant_id}${path}`, {
+    const res = await fetch(`${apiBaseUrl()}${fullPath}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     return { res, accessToken };
@@ -135,9 +139,41 @@ async function apiFetch(connection: PosConnectionRow, path: string): Promise<unk
     ({ res } = await run(await refreshConnection(connection)));
   }
   if (!res.ok) {
-    throw new Error(`Clover API request failed (${res.status}): ${path}`);
+    throw new Error(`Clover API request failed (${res.status}): ${fullPath}`);
   }
   return res.json();
+}
+
+export interface CloverBillingInfo {
+  /** ACTIVE, LAPSED (failed to pay), INACTIVE (left Clover) or SUPPRESSED (demo and test merchants). */
+  status: string;
+  /** True when the shop is on a tier that costs something. */
+  paidTier: boolean;
+  /** When the free trial ends and charges begin, in epoch milliseconds. */
+  billingStartsAt: number | null;
+}
+
+// Whether this shop is paying Clover for our app.
+// https://docs.clover.com/dev/reference/appsgetmerchantbillinginfo-3
+export async function fetchBillingInfo(connection: PosConnectionRow): Promise<CloverBillingInfo> {
+  const data = (await apiFetchFrom(
+    connection,
+    `/v3/apps/${process.env.CLOVER_APP_ID}/merchants/${connection.external_merchant_id}/billing_info`,
+  )) as {
+    status?: string;
+    billingStartTime?: number;
+    appSubscription?: { amount?: number; subscriptionCountries?: Array<{ amount?: number; country?: string }> };
+  };
+  // Prices moved from the tier itself to a list per country; read either.
+  // We only sell in the US.
+  const countries = data.appSubscription?.subscriptionCountries ?? [];
+  const us = countries.find((c) => c.country === "US");
+  const amount = us?.amount ?? data.appSubscription?.amount ?? 0;
+  return {
+    status: data.status || "",
+    paidTier: amount > 0,
+    billingStartsAt: typeof data.billingStartTime === "number" ? data.billingStartTime : null,
+  };
 }
 
 export interface CloverPaymentDetails {

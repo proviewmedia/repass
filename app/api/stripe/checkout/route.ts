@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import { trialDays } from "@/lib/subscription";
+import { shopifyBillingEnabled } from "@/lib/shopify-billing";
+import { CLOVER_LAUNCH_COOKIE, cloverBillingEnabled, isCloverMerchantId } from "@/lib/clover-billing";
 
 export async function GET(request: NextRequest) {
   const businessId = request.nextUrl.searchParams.get("businessId");
@@ -28,6 +31,38 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Business not found" }, { status: 404 });
   }
 
+  // A shop connected to Shopify pays Shopify, from inside its Shopify admin.
+  if (shopifyBillingEnabled()) {
+    const { data: shopify } = await supabase
+      .from("pos_connections")
+      .select("id")
+      .eq("business_id", business.id)
+      .eq("provider", "shopify")
+      .is("disconnected_at", null)
+      .maybeSingle();
+    if (shopify) {
+      return NextResponse.redirect(new URL("/dashboard/settings/billing", request.url));
+    }
+  }
+
+  // A shop that came from Clover pays Clover. Never take a card here too.
+  if (cloverBillingEnabled()) {
+    const { data: clover } = await supabase
+      .from("pos_connections")
+      .select("id")
+      .eq("business_id", business.id)
+      .eq("provider", "clover")
+      .is("disconnected_at", null)
+      .maybeSingle();
+    if (clover) {
+      return NextResponse.redirect(new URL("/dashboard/settings/billing", request.url));
+    }
+    const launched = request.cookies.get(CLOVER_LAUNCH_COOKIE)?.value;
+    if (isCloverMerchantId(launched)) {
+      return NextResponse.redirect(new URL(`/api/clover/connect?merchant_id=${launched}`, request.url));
+    }
+  }
+
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
 
   const stripe = getStripe();
@@ -40,7 +75,13 @@ export async function GET(request: NextRequest) {
       metadata: { businessId: business.id },
     });
     customerId = customer.id;
-    await supabase.from("businesses").update({ stripe_customer_id: customerId }).eq("id", business.id);
+    // Billing fields are server only (see the protect_billing_fields migration).
+    // Ownership was checked above.
+    const { error: saveError } = await createAdminClient()
+      .from("businesses")
+      .update({ stripe_customer_id: customerId })
+      .eq("id", business.id);
+    if (saveError) console.error("Could not save the Stripe customer id", saveError);
   }
 
   // ?plan=year picks the yearly price when one is set up; anything else is

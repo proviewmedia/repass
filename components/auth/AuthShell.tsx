@@ -16,7 +16,7 @@ const SETUP_STEPS = [
   { title: "Name your shop", body: "Pick your sign up link and first reward." },
   { title: "Design your card", body: "Your logo, colors, stamps or points." },
   { title: "Try it on your phone", body: "Add a test card to your own Wallet." },
-  { title: "Go live when you're ready", body: "First month free, then $24.99 a month." },
+  { title: "Go live when you're ready", body: "First month free, then from $24.99 a month." },
 ];
 
 async function CardAside() {

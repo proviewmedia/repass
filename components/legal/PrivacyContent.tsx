@@ -69,7 +69,7 @@ export default function PrivacyContent() {
             <p>
               Customer and account data is stored in our database, hosted by Supabase. Depending on which features
               you use, data also passes through: Stripe (billing), Apple and Google (Apple Wallet and Google Wallet cards), Resend
-              (transactional email), Vercel (hosting), and, if connected, Square, Clover, and/or your own Stripe
+              (transactional email), Vercel (hosting), and, if connected, Square, Shopify, Clover, and/or your own Stripe
               account. Each of these providers processes data only as needed to provide their part of the service
               to us.
             </p>
@@ -77,7 +77,7 @@ export default function PrivacyContent() {
 
           <Section title="5. Payment and point-of-sale integrations">
             <p>
-              If you connect Square, Clover, or your own Stripe account, Repass Connect reads only whether a sale
+              If you connect Square, Shopify, Clover, or your own Stripe account, Repass Connect reads only whether a sale
               completed and the contact information (phone or email) tied to that sale, in order to match it to
               one of your enrolled customers and award a point. Repass Connect never requests or stores card numbers, CVV
               codes, bank account details, or itemized purchase contents from any of these integrations.
@@ -86,6 +86,15 @@ export default function PrivacyContent() {
               A connected Stripe account is granted read-only access and is separate from the Stripe billing used
               for your Repass Connect subscription. Repass Connect stores no Stripe credentials for it, only the account
               identifier, and you can revoke the connection at any time.
+            </p>
+            <p>
+              If you choose to import your customers from a connected system, Repass Connect copies their names, emails,
+              and phone numbers into your loyalty program. Nothing is imported unless you ask for it.
+            </p>
+            <p>
+              If you use Repass Connect inside Shopify without a separate Repass Connect account, we erase your loyalty
+              program and its customers when Shopify tells us to, 48 hours after you uninstall. When a shopper asks a
+              Shopify store to erase their data, we erase them from that store&apos;s program too.
             </p>
           </Section>
 

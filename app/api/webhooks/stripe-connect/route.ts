@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { awardPoints } from "@/lib/points";
-import { fetchPaymentContact } from "@/lib/stripe-connect";
+import { fetchPaymentContact, getAppStripe, isLiveMode } from "@/lib/stripe-connect";
 import { findEnrolledCustomer } from "@/lib/pos-matching";
 
 // Separate from app/api/webhooks/stripe/route.ts, which handles Repass's own
@@ -20,7 +19,7 @@ export async function POST(request: NextRequest) {
 
   let event: Stripe.Event;
   try {
-    event = getStripe().webhooks.constructEvent(body, signature, process.env.STRIPE_CONNECT_WEBHOOK_SECRET!);
+    event = getAppStripe().webhooks.constructEvent(body, signature, process.env.STRIPE_CONNECT_WEBHOOK_SECRET!);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Invalid signature";
     return NextResponse.json({ error: `Webhook signature verification failed: ${message}` }, { status: 400 });
@@ -28,6 +27,12 @@ export async function POST(request: NextRequest) {
 
   const accountId = event.account;
   if (!accountId) {
+    return NextResponse.json({ received: true });
+  }
+
+  // A shop with the app in both modes sends its test events here too. A
+  // pretend payment must never award a real point.
+  if (isLiveMode() && !event.livemode) {
     return NextResponse.json({ received: true });
   }
 

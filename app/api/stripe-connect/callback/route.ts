@@ -1,35 +1,61 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifyState } from "@/lib/crypto";
-import { exchangeCodeForAccountId } from "@/lib/stripe-connect";
+import { createClient } from "@/lib/supabase/server";
+import { isLiveMode, isStripeAppConfigured, verifyInstallSignature } from "@/lib/stripe-connect";
 
 export async function GET(request: NextRequest) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
   const settingsUrl = new URL("/dashboard/settings/connections", appUrl);
 
-  const code = request.nextUrl.searchParams.get("code");
-  const state = request.nextUrl.searchParams.get("state");
-  const oauthError = request.nextUrl.searchParams.get("error");
+  const query = request.nextUrl.searchParams;
 
-  if (oauthError) {
-    settingsUrl.searchParams.set("error", "Stripe declined the connection request.");
+  const fail = (message: string) => {
+    settingsUrl.searchParams.set("error", message);
     return NextResponse.redirect(settingsUrl);
-  }
+  };
 
-  if (!code || !state) {
-    settingsUrl.searchParams.set("error", "Missing code or state from Stripe.");
-    return NextResponse.redirect(settingsUrl);
+  if (query.get("error")) return fail("Stripe wasn't connected because the request was cancelled.");
+  if (!isStripeAppConfigured()) return fail("Stripe isn't available yet.");
+
+  const state = query.get("state");
+  const userId = query.get("user_id");
+  const accountId = query.get("account_id");
+  const signature = query.get("install_signature");
+
+  if (!state || !userId || !accountId || !signature) {
+    return fail("Stripe didn't send back everything we need. Please try connecting again.");
   }
 
   const verified = verifyState(state);
-  if (!verified) {
-    settingsUrl.searchParams.set("error", "This connection link expired or is invalid — try connecting again.");
-    return NextResponse.redirect(settingsUrl);
+  if (!verified) return fail("This connection link expired or is invalid. Please try connecting again.");
+
+  if (!verifyInstallSignature({ state, userId, accountId, signature })) {
+    return fail("We couldn't confirm that with Stripe. Please try connecting again.");
   }
 
-  try {
-    const accountId = await exchangeCodeForAccountId(code);
+  if (isLiveMode() && query.get("livemode") === "false") {
+    return fail("That was a Stripe test account. Please connect again and choose your live account.");
+  }
 
+  // The signature proves the Stripe account; this proves the shop. Without it,
+  // someone could send an owner their own connect link and end up with that
+  // owner's Stripe account linked to their shop.
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.redirect(new URL("/login?redirectTo=/dashboard/settings/connections", appUrl));
+
+  const { data: business } = await supabase
+    .from("businesses")
+    .select("id")
+    .eq("id", verified.businessId)
+    .eq("owner_user_id", user.id)
+    .maybeSingle();
+  if (!business) return fail("That link was for a different shop. Please connect Stripe from this page.");
+
+  try {
     const admin = createAdminClient();
     const { error: upsertError } = await admin.from("pos_connections").upsert(
       {
@@ -37,9 +63,8 @@ export async function GET(request: NextRequest) {
         provider: "stripe",
         external_merchant_id: accountId,
         location_ids: [],
-        // Stripe Connect hands back only an account id — calls authenticate
-        // with the platform key plus a Stripe-Account header, so there is
-        // genuinely nothing to store in the token columns.
+        // Calls use our own key plus a Stripe-Account header, so there are no
+        // tokens to store.
         access_token: null,
         refresh_token: null,
         token_expires_at: null,
@@ -51,7 +76,7 @@ export async function GET(request: NextRequest) {
 
     if (upsertError) throw new Error(upsertError.message);
   } catch (err) {
-    console.error("Stripe Connect OAuth callback failed", err);
+    console.error("Stripe app install callback failed", err);
     settingsUrl.searchParams.set("error", "Couldn't finish connecting to Stripe. Please try again.");
     return NextResponse.redirect(settingsUrl);
   }

@@ -39,7 +39,7 @@ export function normalizePhone(value: string | null): string | null {
 // treats % and _ as wildcards — and _ is legal in an email local part, where it
 // would quietly match a different customer. Escaping them makes ilike an exact
 // comparison that only ignores case.
-function escapeLikePattern(value: string): string {
+export function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 

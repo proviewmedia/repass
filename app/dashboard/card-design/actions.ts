@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { uploadShopImage } from "@/lib/shop-images";
 import { isCustomHexColor, type CardDetails, type RewardTier, type PointsDisplayStyle } from "@/lib/wallet";
 import { upsertPreviewPass } from "@/lib/passes";
 import { refreshShopCards } from "@/lib/card-refresh";
@@ -13,27 +13,6 @@ import { MAX_STAMPS } from "@/lib/apple-pass/layout";
 
 const COLOR_PRESETS = ["dark", "blue", "green", "red", "purple", "orange"];
 const POINTS_DISPLAY_STYLES = ["number", "stamps"];
-const IMAGE_MIME_EXT: Record<string, string> = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-  "image/svg+xml": "svg",
-};
-
-async function uploadImage(file: File, businessId: string, slot: string): Promise<string> {
-  const ext = IMAGE_MIME_EXT[file.type];
-  if (!ext) {
-    throw new Error(`${slot} image must be a PNG, JPEG, WebP, or SVG image.`);
-  }
-  const path = `${businessId}-${slot}-${Date.now()}.${ext}`;
-  const admin = createAdminClient();
-  const { error } = await admin.storage.from("logos").upload(path, file, { contentType: file.type, upsert: false });
-  if (error) {
-    throw new Error(`${slot} image upload failed: ${error.message}`);
-  }
-  return admin.storage.from("logos").getPublicUrl(path).data.publicUrl;
-}
-
 // Resolves one optional image field from the submitted form: removed, replaced with a
 // newly uploaded file, or left as whatever the business already had.
 async function resolveImageField(
@@ -46,7 +25,7 @@ async function resolveImageField(
   if (formData.get(removeFieldName) === "1") return null;
   const file = formData.get(fieldName);
   if (file instanceof File && file.size > 0) {
-    return uploadImage(file, businessId, fieldName);
+    return uploadShopImage(file, businessId, fieldName);
   }
   return currentUrl;
 }

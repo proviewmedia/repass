@@ -6,7 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { isLive } from "@/lib/subscription";
+import { CLOVER_PRICE, isLive } from "@/lib/subscription";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { cloverBillingEnabled, syncCloverBilling } from "@/lib/clover-billing";
+import type { PosConnectionRow } from "@/lib/clover";
+import { planPageUrl, shopifyBillingEnabled, syncShopifyBilling } from "@/lib/shopify-billing";
+import type { ShopifyConnectionRow } from "@/lib/shopify";
 
 function formatMoney(cents: number, currency: string): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
@@ -32,8 +37,90 @@ function formatSubscriptionStatus(status: string): string {
   }
 }
 
+interface CloverBilling {
+  status: string;
+  isPayer: boolean;
+}
+
+// Null unless this shop is connected to Clover. Asks Clover again on each visit
+// so a shop that just fixed its payment sees it here right away.
+async function getCloverBilling(
+  supabase: Awaited<ReturnType<typeof getCurrentBusiness>>["supabase"],
+  businessId: string,
+): Promise<CloverBilling | null> {
+  if (!cloverBillingEnabled()) return null;
+  const { data: connection } = await supabase
+    .from("pos_connections")
+    .select("id, business_id, external_merchant_id, access_token, refresh_token, token_expires_at")
+    .eq("business_id", businessId)
+    .eq("provider", "clover")
+    .is("disconnected_at", null)
+    .maybeSingle<PosConnectionRow>();
+  if (!connection) return null;
+
+  await syncCloverBilling(createAdminClient(), connection).catch((err) =>
+    console.error("[clover-billing] billing page check failed", err),
+  );
+  const { data: row } = await supabase
+    .from("clover_subscriptions")
+    .select("status, is_payer")
+    .eq("business_id", businessId)
+    .maybeSingle();
+  return { status: row?.status ?? "unknown", isPayer: row?.is_payer ?? false };
+}
+
+// The same for a shop connected to Shopify.
+async function getShopifyBilling(
+  supabase: Awaited<ReturnType<typeof getCurrentBusiness>>["supabase"],
+  businessId: string,
+): Promise<{ status: string; isPayer: boolean; planUrl: string | null } | null> {
+  if (!shopifyBillingEnabled()) return null;
+  const { data: connection } = await supabase
+    .from("pos_connections")
+    .select("id, business_id, external_merchant_id, access_token, refresh_token, token_expires_at")
+    .eq("business_id", businessId)
+    .eq("provider", "shopify")
+    .is("disconnected_at", null)
+    .maybeSingle<ShopifyConnectionRow>();
+  if (!connection) return null;
+
+  await syncShopifyBilling(createAdminClient(), connection).catch((err) =>
+    console.error("[shopify-billing] billing page check failed", err),
+  );
+  const { data: row } = await supabase
+    .from("shopify_subscriptions")
+    .select("status, is_payer")
+    .eq("business_id", businessId)
+    .maybeSingle();
+  return {
+    status: row?.status ?? "unknown",
+    isPayer: row?.is_payer ?? false,
+    planUrl: planPageUrl(connection.external_merchant_id),
+  };
+}
+
+function cloverMessage(status: string): string {
+  switch (status) {
+    case "active":
+    case "trialing":
+      return "Clover charges you along with your other Clover fees. To change or cancel, open Repass Connect in the Clover App Market.";
+    case "past_due":
+      return "Clover couldn't collect your last payment, so your sign up page is paused. Update your payment details with Clover and it opens again.";
+    case "incomplete":
+      return "Choose the paid plan for Repass Connect in the Clover App Market to go live.";
+    case "unknown":
+      return "We couldn't check your plan with Clover just now. Refresh in a minute, or email hello@proviewmedia.co.";
+    default:
+      return "Clover shows no active plan for this shop. Open Repass Connect in the Clover App Market to start one.";
+  }
+}
+
 export default async function BillingPage() {
   const { supabase, business } = await getCurrentBusiness();
+  const [clover, shopify] = await Promise.all([
+    getCloverBilling(supabase, business.id),
+    getShopifyBilling(supabase, business.id),
+  ]);
 
   const { data: billingRow } = await supabase
     .from("businesses")
@@ -86,7 +173,75 @@ export default async function BillingPage() {
 
       {stripeError && <Alert variant="destructive">{stripeError}</Alert>}
 
-        {!stripeCustomerId ? (
+      {clover && !clover.isPayer && isLive(clover.status) && (
+        <Alert variant="destructive">
+          You have a plan with us and another through Clover, so you may be charged twice. Cancel one of them, or email
+          hello@proviewmedia.co and we&apos;ll sort it out.
+        </Alert>
+      )}
+
+      {shopify && !shopify.isPayer && isLive(shopify.status) && (
+        <Alert variant="destructive">
+          You have a plan with us and another through Shopify, so you may be charged twice. Cancel one of them, or email
+          hello@proviewmedia.co and we&apos;ll sort it out.
+        </Alert>
+      )}
+
+        {shopify && (shopify.isPayer || (!stripeSubscriptionId && !clover?.isPayer)) ? (
+          <Card>
+            <CardHeader className="flex-row items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="tile-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+                  <CreditCard className="h-5 w-5 text-indigo-600" strokeWidth={1.5} />
+                </div>
+                <div>
+                  <CardTitle>Billed by Shopify</CardTitle>
+                  <CardDescription className="mt-0.5">On your Shopify bill, with your other apps</CardDescription>
+                </div>
+              </div>
+              <Badge variant={isLive(shopify.status) ? "success" : "warning"} className="shrink-0">
+                {shopify.status === "unknown" ? "Not checked" : formatSubscriptionStatus(shopify.status)}
+              </Badge>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <p className="text-[13.5px] text-muted-foreground">
+                {shopify.status === "unknown"
+                  ? "We couldn't check your plan with Shopify just now. Refresh in a minute, or email hello@proviewmedia.co."
+                  : isLive(shopify.status)
+                    ? "You see, change or cancel your plan in your Shopify admin."
+                    : "Pick your plan in your Shopify admin to go live."}
+              </p>
+              {shopify.planUrl && (
+                <Button asChild size="sm" className="w-fit rounded-full">
+                  <a href={shopify.planUrl} target="_blank" rel="noopener">
+                    {isLive(shopify.status) ? "Manage plan in Shopify" : "Choose a plan in Shopify"}
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        ) : clover && (clover.isPayer || !stripeSubscriptionId) ? (
+          <Card>
+            <CardHeader className="flex-row items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="tile-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+                  <CreditCard className="h-5 w-5 text-indigo-600" strokeWidth={1.5} />
+                </div>
+                <div>
+                  <CardTitle>Billed by Clover</CardTitle>
+                  <CardDescription className="mt-0.5">{CLOVER_PRICE} a month, after a free first month</CardDescription>
+                </div>
+              </div>
+              <Badge variant={isLive(clover.status) ? "success" : "warning"} className="shrink-0">
+                {clover.status === "unknown" ? "Not checked" : formatSubscriptionStatus(clover.status)}
+              </Badge>
+            </CardHeader>
+            <CardContent>
+              <p className="text-[13.5px] text-muted-foreground">{cloverMessage(clover.status)}</p>
+            </CardContent>
+          </Card>
+        ) : !stripeCustomerId ? (
           <Card>
             <CardHeader className="flex-row items-start gap-3">
               <div className="tile-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">

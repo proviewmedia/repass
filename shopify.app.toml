@@ -1,0 +1,28 @@
+# How the app is set up in Shopify, kept here as the record of what to enter in
+# the Dev Dashboard (Versions > Create a version). Not released yet: releasing
+# it before the site runs with SHOPIFY_EMBEDDED=on would break the app.
+# client_id is filled in from Shopify when it's used with the Shopify CLI.
+
+name = "Repass Connect"
+handle = "repass-connect"
+client_id = ""
+application_url = "https://repassconnect.com/shopify"
+embedded = true
+
+[access_scopes]
+scopes = "read_customers,read_orders"
+use_legacy_install_flow = false
+
+[auth]
+redirect_urls = ["https://repassconnect.com/api/shopify/callback"]
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+  uri = "https://repassconnect.com/api/webhooks/shopify"
+
+# Nothing of ours loads on a store's website.
+[network_access]
+allowed_sources = []

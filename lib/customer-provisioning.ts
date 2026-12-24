@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { toPassBusinessInput, type BusinessBrandingRow } from "@/lib/wallet";
 import { issuePass, passColumns } from "@/lib/passes";
 import { fetchActiveRewardTiers } from "@/lib/reward-tiers";
+import { escapeLikePattern } from "@/lib/pos-matching";
 
 export interface ProvisionCustomerParams {
   supabase: SupabaseClient;
@@ -34,14 +35,21 @@ export async function provisionCustomerPass({
 }: ProvisionCustomerParams): Promise<ProvisionCustomerResult> {
   const NOT_STARTED = " ";
 
+  // Capitals don't matter: an import saves emails in lowercase, and people type
+  // their own any way they like. Missing that match would leave their points on
+  // a second record that has no card.
+  const sameEmail = escapeLikePattern(email);
+
   const { data: dormant } = await supabase
     .from("customers")
     .select("id, points_balance")
     .eq("business_id", business.id)
-    .eq("email", email)
+    .ilike("email", sameEmail)
     .is("removed_at", null)
     .is("apple_pass_serial", null)
     .is("google_wallet_object_id", null)
+    .order("created_at", { ascending: true })
+    .limit(1)
     .maybeSingle();
 
   // A previously removed customer is reclaimed too, not just a dormant one.
@@ -55,7 +63,7 @@ export async function provisionCustomerPass({
       .from("customers")
       .select("id, points_balance")
       .eq("business_id", business.id)
-      .eq("email", email)
+      .ilike("email", sameEmail)
       .not("removed_at", "is", null)
       .order("removed_at", { ascending: false })
       .limit(1)

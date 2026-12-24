@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { setupRequestHref } from "@/lib/contact";
 import { Check } from "lucide-react";
 import { SiteFooter, SiteNav } from "@/components/marketing/SiteChrome";
 import { ClosingCta, FaqSection } from "@/components/marketing/SeoBlocks";
@@ -8,7 +9,7 @@ import "../site.css";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "One plan for Apple Wallet and Google Wallet loyalty cards: $24.99 a month per location, or $249 a year. Your first month is free.",
+    "One plan for Apple Wallet and Google Wallet loyalty cards, from $24.99 a month per location, or $249 a year. Your first month is free.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -16,8 +17,8 @@ export const metadata: Metadata = {
 const INCLUDED = [
   "Apple Wallet and Google Wallet cards",
   "Unlimited customers",
-  "Points from Square, Clover, and Stripe sales",
-  "Import your customers from Square, Clover, or Stripe",
+  "Points from Square sales",
+  "Import your customers from Square",
   "Sign up and check in codes for your counter",
   "Card design with your colors, logo, and reward",
   "Lock screen updates and reward alerts",
@@ -97,8 +98,23 @@ export default function PricingPage() {
 
         <section className="mk-tile">
           <div className="mk-copy">
+            <h2>Paying through Clover?</h2>
+            <p className="mk-lead">
+              $35.99 a month per location, first month free. Clover adds it to your Clover bill and keeps a share of it,
+              so the price is higher there. We set up Clover shops with you.
+            </p>
+            <div className="mk-go">
+              <a href={setupRequestHref("Clover")} className="mk-btn">
+                Ask about Clover
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="mk-tile">
+          <div className="mk-copy">
             <h2>It all comes with it.</h2>
-            <p className="mk-lead">The same features on either plan.</p>
+            <p className="mk-lead">The same features on every plan.</p>
           </div>
           <div className="mk-wrap">
             <ul className="mk-list">
@@ -109,7 +125,6 @@ export default function PricingPage() {
                 </li>
               ))}
             </ul>
-            <p className="mk-fine">Payments handled by Stripe.</p>
           </div>
         </section>
 

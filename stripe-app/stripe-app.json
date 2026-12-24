@@ -1,0 +1,16 @@
+{
+  "id": "com.repassconnect.loyalty",
+  "version": "0.1.0",
+  "name": "Repass Connect",
+  "icon": "./icon.png",
+  "distribution_type": "public",
+  "stripe_api_access_type": "platform",
+  "sandbox_install_compatible": true,
+  "allowed_redirect_uris": ["https://repassconnect.com/api/stripe-connect/callback"],
+  "permissions": [
+    { "permission": "event_read", "purpose": "Know when a payment is completed, so a loyalty point can be added." },
+    { "permission": "payment_intent_read", "purpose": "Read the completed payment that earns the point." },
+    { "permission": "charge_read", "purpose": "Read the email or phone on a payment, to match it to a loyalty member." },
+    { "permission": "customer_read", "purpose": "Match payments to loyalty members, and import your customers when you ask." }
+  ]
+}

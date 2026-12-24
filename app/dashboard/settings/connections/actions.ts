@@ -4,13 +4,15 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { listCustomers, type PosConnectionRow } from "@/lib/square";
 import { listCustomers as listCloverCustomers, type PosConnectionRow as CloverConnectionRow } from "@/lib/clover";
-import { listCustomers as listStripeCustomers, deauthorize as deauthorizeStripe } from "@/lib/stripe-connect";
+import { cloverBillingEnabled } from "@/lib/clover-billing";
+import { listCustomers as listStripeCustomers } from "@/lib/stripe-connect";
 import {
-  listCustomers as listShopifyCustomers,
   uninstallApp as uninstallShopifyApp,
   ShopifyReconnectRequired,
   type ShopifyConnectionRow,
 } from "@/lib/shopify";
+import { importShopifyCustomersInto } from "@/lib/shopify-import";
+import { shopifyBillingEnabled } from "@/lib/shopify-billing";
 
 export async function disconnectSquare() {
   const supabase = await createClient();
@@ -132,25 +134,11 @@ export async function importSquareCustomers() {
   redirect(`/dashboard/settings/connections?imported=${imported}&skipped=${skipped}`);
 }
 
+// Stripe has no call for removing an installed app, so this stops us using the
+// account and the page tells the owner how to remove the app itself.
 export async function disconnectStripeConnect() {
   const supabase = await createClient();
   const businessId = await getOwnedBusinessId(supabase);
-
-  const { data: connection } = await supabase
-    .from("pos_connections")
-    .select("external_merchant_id")
-    .eq("business_id", businessId)
-    .eq("provider", "stripe")
-    .is("disconnected_at", null)
-    .maybeSingle<{ external_merchant_id: string }>();
-
-  // Revoke on Stripe's side as well, so the grant actually ends rather than
-  // just going unused. A failure here shouldn't block disconnecting locally.
-  if (connection) {
-    await deauthorizeStripe(connection.external_merchant_id).catch((err) =>
-      console.error("Failed to deauthorize Stripe account", err),
-    );
-  }
 
   await supabase
     .from("pos_connections")
@@ -233,6 +221,21 @@ export async function importStripeConnectCustomers() {
 export async function disconnectClover() {
   const supabase = await createClient();
   const businessId = await getOwnedBusinessId(supabase);
+
+  // Clover would keep charging a shop that only disconnected here, so a shop
+  // that pays through Clover removes the app there. That disconnects it too.
+  if (cloverBillingEnabled()) {
+    const { data: subscription } = await supabase
+      .from("clover_subscriptions")
+      .select("is_payer")
+      .eq("business_id", businessId)
+      .maybeSingle();
+    if (subscription?.is_payer) {
+      redirect(
+        "/dashboard/settings/connections?error=Clover bills you for Repass Connect. To stop, uninstall it from your Clover dashboard.",
+      );
+    }
+  }
 
   await supabase
     .from("pos_connections")
@@ -328,8 +331,26 @@ export async function disconnectShopify() {
   // grant actually ends. A failure (for example an expired refresh token)
   // shouldn't block disconnecting locally; the owner can still remove the app
   // in their Shopify admin.
+  // The exception is a shop that pays through Shopify: only an uninstall stops
+  // those charges, so it must not look disconnected while Shopify keeps billing.
   if (connection) {
-    await uninstallShopifyApp(connection).catch((err) => console.error("Failed to uninstall Shopify app", err));
+    try {
+      await uninstallShopifyApp(connection);
+    } catch (err) {
+      console.error("Failed to uninstall Shopify app", err);
+      if (shopifyBillingEnabled()) {
+        const { data: subscription } = await supabase
+          .from("shopify_subscriptions")
+          .select("is_payer")
+          .eq("business_id", businessId)
+          .maybeSingle();
+        if (subscription?.is_payer) {
+          redirect(
+            "/dashboard/settings/connections?error=Shopify bills you for Repass Connect. To stop, uninstall it in your Shopify admin.",
+          );
+        }
+      }
+    }
   }
 
   await supabase
@@ -357,60 +378,18 @@ export async function importShopifyCustomers() {
     redirect("/dashboard/settings/connections?error=Connect Shopify first.");
   }
 
-  const { data: existingCustomers } = await supabase
-    .from("customers")
-    .select("email")
-    .eq("business_id", businessId)
-    .is("removed_at", null);
-
-  const existingEmails = new Set((existingCustomers || []).map((c) => (c.email || "").toLowerCase()).filter(Boolean));
-
-  let shopifyCustomers;
+  let result;
   try {
-    shopifyCustomers = await listShopifyCustomers(connection!);
+    result = await importShopifyCustomersInto(supabase, connection!);
   } catch (err) {
-    console.error("Failed to list Shopify customers", err);
+    console.error("Failed to import Shopify customers", err);
     if (err instanceof ShopifyReconnectRequired) {
       redirect("/dashboard/settings/connections?error=Shopify needs you to reconnect before importing. Press Reconnect.");
     }
     redirect("/dashboard/settings/connections?error=Couldn't read customers from Shopify. Please try again.");
   }
 
-  let imported = 0;
-  let skipped = 0;
-
-  for (const sc of shopifyCustomers!) {
-    const email = sc.email?.trim().toLowerCase();
-    if (!email) {
-      skipped++;
-      continue;
-    }
-    if (existingEmails.has(email)) {
-      skipped++;
-      continue;
-    }
-
-    const { error } = await supabase.from("customers").insert({
-      business_id: businessId,
-      first_name: sc.firstName || email.split("@")[0],
-      last_name: sc.lastName,
-      email,
-      phone: sc.phone,
-      points_balance: 0,
-      last_notification: " ",
-    });
-
-    if (error) {
-      console.error("Failed to import Shopify customer", error);
-      skipped++;
-      continue;
-    }
-
-    existingEmails.add(email);
-    imported++;
-  }
-
-  redirect(`/dashboard/settings/connections?imported=${imported}&skipped=${skipped}`);
+  redirect(`/dashboard/settings/connections?imported=${result!.imported}&skipped=${result!.skipped}`);
 }
 
 // The owner's choice of whether Shopify online orders earn points, on top of

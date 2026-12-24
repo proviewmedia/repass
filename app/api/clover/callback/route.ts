@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { encrypt, verifyState } from "@/lib/crypto";
-import { exchangeCodeForToken } from "@/lib/clover";
+import { exchangeCodeForToken, type PosConnectionRow } from "@/lib/clover";
+import { CLOVER_LAUNCH_COOKIE, syncCloverBilling } from "@/lib/clover-billing";
 
 export async function GET(request: NextRequest) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
     const { accessToken, refreshToken, expiresAt } = await exchangeCodeForToken(code);
 
     const admin = createAdminClient();
-    const { error: upsertError } = await admin
+    const { data: connection, error: upsertError } = await admin
       .from("pos_connections")
       .upsert(
         {
@@ -47,9 +48,17 @@ export async function GET(request: NextRequest) {
           disconnected_at: null,
         },
         { onConflict: "business_id,provider" },
-      );
+      )
+      .select("id, business_id, external_merchant_id, access_token, refresh_token, token_expires_at")
+      .single<PosConnectionRow>();
 
     if (upsertError) throw new Error(upsertError.message);
+
+    // The connection itself worked. If Clover can't say yet whether the shop
+    // is paid up, the billing page and the daily check ask again.
+    await syncCloverBilling(admin, connection!).catch((err) =>
+      console.error(`[clover-billing] merchant=${merchantId} could not check billing after connecting`, err),
+    );
   } catch (err) {
     console.error("Clover OAuth callback failed", err);
     settingsUrl.searchParams.set("error", "Couldn't finish connecting to Clover. Please try again.");
@@ -57,5 +66,7 @@ export async function GET(request: NextRequest) {
   }
 
   settingsUrl.searchParams.set("connected", "clover");
-  return NextResponse.redirect(settingsUrl);
+  const response = NextResponse.redirect(settingsUrl);
+  response.cookies.delete(CLOVER_LAUNCH_COOKIE);
+  return response;
 }

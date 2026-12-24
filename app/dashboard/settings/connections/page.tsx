@@ -1,9 +1,8 @@
-import { CheckCircle2, CreditCard, Store, Landmark, PlugZap, ShoppingBag, Users } from "lucide-react";
+import { CheckCircle2, CreditCard, Store, Landmark, PlugZap, ShoppingBag, Users, Mail } from "lucide-react";
 import { getCurrentBusiness } from "@/lib/current-business";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import {
   disconnectSquare,
@@ -16,6 +15,52 @@ import {
   importShopifyCustomers,
   setShopifyOnlineOrders,
 } from "./actions";
+import { CopyButton } from "@/components/copy-button";
+import { signLinkCode } from "@/lib/crypto";
+import { shopifyAppUrl } from "@/lib/shopify";
+import { setupRequestHref } from "@/lib/contact";
+import { isStripeAppConfigured } from "@/lib/stripe-connect";
+
+// These need an app approved or made for the shop first, so we set them up
+// with the owner. Once that's done, the owner connects from the link we send
+// (/api/clover/connect, /api/shopify/connect?shop=...).
+function ContactForSetup({ register }: { register: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button asChild size="sm" className="w-fit rounded-full">
+        <a href={setupRequestHref(register)} target="_blank" rel="noopener">
+          <Mail className="h-4 w-4" />
+          Contact us about {register}
+          <span className="sr-only">(opens in a new tab)</span>
+        </a>
+      </Button>
+    </div>
+  );
+}
+
+// Shopify only allows its app to be installed from Shopify, so once the listing
+// is up the owner gets it there and brings a code that joins the two.
+function ShopifyInstall({ listingUrl, code }: { listingUrl: string; code: string }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-[13.5px] text-muted-foreground">
+        <li>Install Repass Connect from the Shopify App Store.</li>
+        <li>When it opens in your Shopify admin, choose &ldquo;I already use Repass Connect&rdquo;.</li>
+        <li>Paste the code below. It works for 15 minutes.</li>
+      </ol>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button asChild size="sm" className="w-fit rounded-full">
+          <a href={listingUrl} target="_blank" rel="noopener">
+            <ShoppingBag className="h-4 w-4" />
+            Get it on Shopify
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        </Button>
+        <CopyButton value={code} label="Copy connection code" />
+      </div>
+    </div>
+  );
+}
 
 export default async function ConnectionsPage({
   searchParams: searchParamsPromise,
@@ -66,10 +111,14 @@ export default async function ConnectionsPage({
     .is("disconnected_at", null)
     .maybeSingle();
 
+  const shopifyListingUrl = process.env.SHOPIFY_LISTING_URL;
+  const shopifyAdminUrl = shopifyConnection ? shopifyAppUrl(shopifyConnection.external_merchant_id) : null;
+  const stripeAvailable = isStripeAppConfigured();
+
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       <p className="text-[14.5px] text-muted-foreground">
-        Connect your point-of-sale system so a completed sale awards a point automatically — no QR scan needed.
+        Connect your point-of-sale system so a completed sale awards a point automatically. No QR scan needed.
       </p>
 
       {searchParams.merchant_id && !cloverConnection && (
@@ -77,9 +126,10 @@ export default async function ConnectionsPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>Clover sent you here to finish connecting. One more step and sales start earning points.</span>
             <Button asChild size="sm" className="rounded-full">
-              <a href={`/api/clover/connect?merchant_id=${encodeURIComponent(searchParams.merchant_id)}`}>
+              <a href={`/api/clover/connect?merchant_id=${encodeURIComponent(searchParams.merchant_id)}`} target="_blank" rel="noopener">
                 <PlugZap className="h-4 w-4" />
                 Finish connecting Clover
+                <span className="sr-only">(opens in a new tab)</span>
               </a>
             </Button>
           </div>
@@ -94,7 +144,12 @@ export default async function ConnectionsPage({
         {searchParams.connected === "stripe" && (
           <Alert>Stripe connected — new payments will start earning points.</Alert>
         )}
-        {searchParams.disconnected === "stripe" && <Alert>Stripe disconnected.</Alert>}
+        {searchParams.disconnected === "stripe" && (
+          <Alert>
+            Stripe disconnected. Payments no longer earn points. To remove our access completely, uninstall Repass
+            Connect under Installed apps in your Stripe settings.
+          </Alert>
+        )}
         {searchParams.connected === "shopify" && (
           <Alert>Shopify connected. New in-store sales will start earning points.</Alert>
         )}
@@ -144,9 +199,10 @@ export default async function ConnectionsPage({
                     </Button>
                   </form>
                   <Button asChild variant="ghost" size="sm" className="rounded-full">
-                    <a href="/api/square/connect">
+                    <a href="/api/square/connect" target="_blank" rel="noopener">
                       <PlugZap className="h-4 w-4" />
                       Reconnect
+                      <span className="sr-only">(opens in a new tab)</span>
                     </a>
                   </Button>
                   <form action={disconnectSquare}>
@@ -157,114 +213,10 @@ export default async function ConnectionsPage({
                 </div>
               ) : (
                 <Button asChild size="sm" className="w-fit rounded-full">
-                  <a href="/api/square/connect">
+                  <a href="/api/square/connect" target="_blank" rel="noopener">
                     <PlugZap className="h-4 w-4" />
                     Connect Square
-                  </a>
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex-row items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="tile-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
-                  <Store className="h-5 w-5 text-indigo-600" strokeWidth={1.5} />
-                </div>
-                <div>
-                  <CardTitle>Clover</CardTitle>
-                  <CardDescription className="mt-0.5">
-                    Match a customer by the phone or email attached to their sale and award them a point.
-                  </CardDescription>
-                </div>
-              </div>
-              <Badge variant={cloverConnection ? "success" : "warning"} className="shrink-0">
-                {cloverConnection ? (
-                  <>
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Connected
-                  </>
-                ) : (
-                  "Not connected"
-                )}
-              </Badge>
-            </CardHeader>
-            <CardContent>
-              {cloverConnection ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <form action={importCloverCustomers}>
-                    <Button type="submit" size="sm" className="rounded-full">
-                      <Users className="h-4 w-4" />
-                      Import customers
-                    </Button>
-                  </form>
-                  <Button asChild variant="ghost" size="sm" className="rounded-full">
-                    <a href="/api/clover/connect">
-                      <PlugZap className="h-4 w-4" />
-                      Reconnect
-                    </a>
-                  </Button>
-                  <form action={disconnectClover}>
-                    <Button type="submit" variant="ghost" size="sm" className="rounded-full">
-                      Disconnect
-                    </Button>
-                  </form>
-                </div>
-              ) : (
-                <Button asChild size="sm" className="w-fit rounded-full">
-                  <a href="/api/clover/connect">
-                    <PlugZap className="h-4 w-4" />
-                    Connect Clover
-                  </a>
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex-row items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="tile-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
-                  <Landmark className="h-5 w-5 text-indigo-600" strokeWidth={1.5} />
-                </div>
-                <div>
-                  <CardTitle>Stripe</CardTitle>
-                  <CardDescription className="mt-0.5">
-                    Connect your own Stripe account so a completed payment awards a point. Separate from your Repass Connect
-                    subscription billing.
-                  </CardDescription>
-                </div>
-              </div>
-              <Badge variant={stripeConnection ? "success" : "warning"} className="shrink-0">
-                {stripeConnection ? (
-                  <>
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Connected
-                  </>
-                ) : (
-                  "Not connected"
-                )}
-              </Badge>
-            </CardHeader>
-            <CardContent>
-              {stripeConnection ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <form action={importStripeConnectCustomers}>
-                    <Button type="submit" size="sm" className="rounded-full">
-                      <Users className="h-4 w-4" />
-                      Import customers
-                    </Button>
-                  </form>
-                  <form action={disconnectStripeConnect}>
-                    <Button type="submit" variant="ghost" size="sm" className="rounded-full">
-                      Disconnect
-                    </Button>
-                  </form>
-                </div>
-              ) : (
-                <Button asChild size="sm" className="w-fit rounded-full">
-                  <a href="/api/stripe-connect/connect">
-                    <PlugZap className="h-4 w-4" />
-                    Connect Stripe
+                    <span className="sr-only">(opens in a new tab)</span>
                   </a>
                 </Button>
               )}
@@ -291,7 +243,7 @@ export default async function ConnectionsPage({
                     <CheckCircle2 className="h-3.5 w-3.5" /> Connected
                   </>
                 ) : (
-                  "Not connected"
+                  shopifyListingUrl ? "Not connected" : "Set up on request"
                 )}
               </Badge>
             </CardHeader>
@@ -321,9 +273,17 @@ export default async function ConnectionsPage({
                       </Button>
                     </form>
                     <Button asChild variant="ghost" size="sm" className="rounded-full">
-                      <a href={`/api/shopify/connect?shop=${encodeURIComponent(shopifyConnection.external_merchant_id)}`}>
+                      <a
+                        href={
+                          shopifyAdminUrl ??
+                          `/api/shopify/connect?shop=${encodeURIComponent(shopifyConnection.external_merchant_id)}`
+                        }
+                        target="_blank"
+                        rel="noopener"
+                      >
                         <PlugZap className="h-4 w-4" />
-                        Reconnect
+                        {shopifyAdminUrl ? "Open in Shopify" : "Reconnect"}
+                        <span className="sr-only">(opens in a new tab)</span>
                       </a>
                     </Button>
                     <form action={disconnectShopify}>
@@ -334,25 +294,115 @@ export default async function ConnectionsPage({
                   </div>
                 </div>
               ) : (
-                <form action="/api/shopify/connect" method="get" className="flex flex-wrap items-center gap-2">
-                  <label htmlFor="shopify-shop" className="sr-only">
-                    Your Shopify store address
-                  </label>
-                  <Input
-                    id="shopify-shop"
-                    name="shop"
-                    required
-                    placeholder="your-store.myshopify.com"
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    className="h-9 w-full max-w-xs"
-                  />
-                  <Button type="submit" size="sm" className="rounded-full">
-                    <PlugZap className="h-4 w-4" />
-                    Connect Shopify
+                shopifyListingUrl ? (
+                  <ShopifyInstall listingUrl={shopifyListingUrl} code={signLinkCode(business!.id)} />
+                ) : (
+                  <ContactForSetup register="Shopify" />
+                )
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex-row items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="tile-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+                  <Store className="h-5 w-5 text-indigo-600" strokeWidth={1.5} />
+                </div>
+                <div>
+                  <CardTitle>Clover</CardTitle>
+                  <CardDescription className="mt-0.5">
+                    Match a customer by the phone or email attached to their sale and award them a point.
+                  </CardDescription>
+                </div>
+              </div>
+              <Badge variant={cloverConnection ? "success" : "warning"} className="shrink-0">
+                {cloverConnection ? (
+                  <>
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Connected
+                  </>
+                ) : (
+                  "Set up on request"
+                )}
+              </Badge>
+            </CardHeader>
+            <CardContent>
+              {cloverConnection ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <form action={importCloverCustomers}>
+                    <Button type="submit" size="sm" className="rounded-full">
+                      <Users className="h-4 w-4" />
+                      Import customers
+                    </Button>
+                  </form>
+                  <Button asChild variant="ghost" size="sm" className="rounded-full">
+                    <a href="/api/clover/connect" target="_blank" rel="noopener">
+                      <PlugZap className="h-4 w-4" />
+                      Reconnect
+                      <span className="sr-only">(opens in a new tab)</span>
+                    </a>
                   </Button>
-                </form>
+                  <form action={disconnectClover}>
+                    <Button type="submit" variant="ghost" size="sm" className="rounded-full">
+                      Disconnect
+                    </Button>
+                  </form>
+                </div>
+              ) : (
+                <ContactForSetup register="Clover" />
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex-row items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="tile-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+                  <Landmark className="h-5 w-5 text-indigo-600" strokeWidth={1.5} />
+                </div>
+                <div>
+                  <CardTitle>Stripe</CardTitle>
+                  <CardDescription className="mt-0.5">
+                    Connect your own Stripe account so a completed payment awards a point. Separate from your Repass Connect
+                    subscription billing.
+                  </CardDescription>
+                </div>
+              </div>
+              <Badge variant={stripeConnection ? "success" : "warning"} className="shrink-0">
+                {stripeConnection ? (
+                  <>
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Connected
+                  </>
+                ) : (
+                  stripeAvailable ? "Not connected" : "Set up on request"
+                )}
+              </Badge>
+            </CardHeader>
+            <CardContent>
+              {stripeConnection ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <form action={importStripeConnectCustomers}>
+                    <Button type="submit" size="sm" className="rounded-full">
+                      <Users className="h-4 w-4" />
+                      Import customers
+                    </Button>
+                  </form>
+                  <form action={disconnectStripeConnect}>
+                    <Button type="submit" variant="ghost" size="sm" className="rounded-full">
+                      Disconnect
+                    </Button>
+                  </form>
+                </div>
+              ) : stripeAvailable ? (
+                <Button asChild size="sm" className="w-fit rounded-full">
+                  <a href="/api/stripe-connect/connect" target="_blank" rel="noopener">
+                    <PlugZap className="h-4 w-4" />
+                    Connect Stripe
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                </Button>
+              ) : (
+                <ContactForSetup register="Stripe" />
               )}
             </CardContent>
           </Card>
