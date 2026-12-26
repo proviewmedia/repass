@@ -1,56 +1,87 @@
-# Repass
+# Repass Connect
 
-A digital loyalty card platform for small businesses. A business signs up, sets a simple
-points rule, and its customers get a branded loyalty card issued straight to Apple Wallet
-or Google Wallet — no app to download. Points are status only (no cash value); redemption
-is always a discount or item the business grants.
+A digital loyalty card platform for small businesses, live at
+[repassconnect.com](https://repassconnect.com). A business signs up, sets a simple points
+rule, and its customers get a branded loyalty card in Apple Wallet or Google Wallet, with
+no app to download. Points are status only (no cash value); redemption is always a
+discount or item the business grants.
 
-Repass is a subscription SaaS ($24.99 a month or $249 a year per location). Repass signs
-its own Apple Wallet passes and issues its own Google Wallet cards (see
-`docs/apple-wallet.md` and `docs/google-wallet.md`), and owns the business dashboard, the
-points/rules logic, the customer database, and billing.
+Repass is a subscription SaaS: $24.99 a month or $249 a year per location, with a free
+first month (a Stripe trial, length set by `STRIPE_TRIAL_DAYS`). Repass signs its own Apple
+Wallet passes and issues its own Google Wallet cards, and owns the business dashboard, the
+points rules, the customer database, and billing.
 
 ## Stack
 
-- **Next.js 14** (App Router, TypeScript, Tailwind) — app + marketing site
-- **Supabase** — Postgres database + Auth for business owners (RLS-scoped per business)
-- **Stripe** — subscription billing for business owners
-- **Resend** — transactional email
-- **Apple Wallet and Google Wallet** — cards Repass issues and updates itself
+- **Next.js 15** (App Router, TypeScript, Tailwind): app and marketing site
+- **Supabase**: Postgres database and Auth for business owners (RLS scoped per business)
+- **Stripe**: subscription billing for owners, plus Stripe Connect for shops that sell
+  through Stripe
+- **Resend**: transactional email (sender domain repassconnect.com)
+- **Apple Wallet and Google Wallet**: cards Repass issues and updates itself
+- **POS connections**: Square, Clover, Shopify and Stripe Connect award points on a sale
+- **Vercel**: hosting, cron jobs (`vercel.json`), preview builds for every pull request
 
-## MVP flow
+## How it works
 
-1. A business signs up (`/signup`), sets a points rule (`/onboarding`: points per visit,
-   points needed for a reward, what the reward is), and subscribes via Stripe Checkout.
-2. Their public join page (`/join/[slug]`) lets a customer sign up with just their name;
-   this issues the Apple and Google cards and shows the official Add to Wallet badges.
-3. The business dashboard (`/dashboard`) lists customers with an **Add a point** button.
-   Clicking it updates the customer's balance in Supabase and pushes a live update to
-   their installed Wallet pass — including a special lock-screen banner the moment they
-   cross the reward threshold.
+1. A business signs up (`/signup`), sets a points rule (`/onboarding`), and subscribes
+   through Stripe Checkout.
+2. Their public join page (`/join/[slug]`) lets a customer sign up; this issues the Apple
+   and Google cards and shows the official Add to Wallet badges.
+3. The dashboard (`/dashboard`) lists customers with an **Add a point** button. A point
+   updates the balance in Supabase and pushes a live update to the customer's Wallet pass.
+   A connected POS does the same automatically on each sale.
+4. Customers can check in themselves from the shop's counter QR code (`/checkin/[slug]`),
+   at most once every 12 hours.
+
+## Folders
+
+| Folder | What's in it |
+| --- | --- |
+| `app/` | Pages, server actions and API routes (`app/api/...`) |
+| `lib/` | Business logic: points, passes, POS matching, billing, email |
+| `components/` | Shared UI, marketing site pieces, legal pages |
+| `supabase/` | Database migrations and auth email templates |
+| `docs/` | Setup notes per integration, plus `operations.md` (deploys, rollback, backups) |
+| `tests/` | Unit and regression tests (`npm test`) |
+| `scripts/` | `smoke.mjs` smoke test, Shopify test helpers, auth email template writer |
 
 ## Local setup
 
 1. `npm install`
-2. Copy `.env.example` to `.env.local` and fill in the blanks:
-   - `SUPABASE_SERVICE_ROLE_KEY` — Supabase dashboard → Project Settings → API. Used
-     server-side only (public customer signup bypasses RLS via this key) — never expose
-     it to the browser.
-   - `STRIPE_SECRET_KEY` — Stripe dashboard → Developers → API keys. Use a **test-mode**
-     key for local development so you're not exercising real Checkout with real money;
-     `STRIPE_PRICE_ID` in `.env.example` points at the **live** $49/mo price, so for test
-     mode create a matching test-mode price and swap the ID locally.
-   - `STRIPE_WEBHOOK_SECRET` — run `stripe listen --forward-to localhost:3000/api/webhooks/stripe`
-     locally, or create a webhook endpoint in the dashboard pointed at your deployed URL.
-   - Apple and Google Wallet settings, listed in `docs/apple-wallet.md` and
-     `docs/google-wallet.md`.
-   - `RESEND_API_KEY` and `RESEND_FROM_EMAIL` — from your Resend account; the from
-     address needs a verified sending domain before it can reach real customers.
+2. Copy `.env.example` to `.env.local` and fill in what you need. Every setting is
+   explained there. Use **test mode** Stripe keys locally, with a test mode price in
+   `STRIPE_PRICE_ID`, so you never run a real Checkout.
 3. `npm run dev` and open http://localhost:3000
 
-## Notes on what's stubbed vs. real
+Never commit real keys. `.env*.local` and `*.pem` are ignored by git.
 
-- The Supabase project, schema, and RLS policies are already provisioned (see
-  `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.example`).
-- The live Stripe product/price ($49/month) is already created on the connected account.
-  A webhook endpoint still needs to be created against wherever this is deployed.
+## Checks
+
+| Command | What it does |
+| --- | --- |
+| `npm run lint` | ESLint (Next.js rules) |
+| `npm test` | Unit and regression tests, using Node's built in test runner (Node 22 or newer) |
+| `npm run build` | Production build, including the TypeScript check |
+| `npm run smoke` | Requests key pages from a running copy and checks each answers correctly |
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, tests, build and the smoke test on
+every pull request and on pushes to main. After a deploy you can smoke test the live
+site, which only reads pages:
+
+```
+SMOKE_URL=https://repassconnect.com npm run smoke
+```
+
+## Deploying
+
+Merging to `main` deploys to production on Vercel. Every pull request gets a preview
+build, so group related changes into one pull request to keep builds down. See
+`docs/operations.md` for rolling back a bad deploy and for database backups.
+
+## Integration docs
+
+- `docs/apple-wallet.md` and `docs/google-wallet.md`: wallet card setup
+- `docs/stripe.md`: Stripe Connect and the Stripe App
+- `docs/shopify.md`, `docs/clover.md`: POS connections and their billing switches
+- `docs/compliance.md`: data handling notes
