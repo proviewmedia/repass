@@ -7,6 +7,7 @@ const TABS = [
   { href: "/dashboard/settings/connections", label: "Connections" },
   { href: "/dashboard/settings/billing", label: "Billing" },
   { href: "/dashboard/settings/legal", label: "Legal" },
+  { href: "/dashboard/settings/account", label: "Account" },
 ];
 
 const TAB_CLASS = "border-b-2 border-transparent px-1 pb-3 text-[14.5px] font-medium text-muted-foreground hover:text-foreground";
@@ -14,7 +15,7 @@ const ACTIVE_TAB_CLASS = "border-b-2 border-accent px-1 pb-3 text-[14.5px] font-
 
 export default function SettingsTabs({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
-  const tabs = isAdmin ? [...TABS.slice(0, 2), { href: "/admin", label: "Admin" }, TABS[2]] : TABS;
+  const tabs = isAdmin ? [...TABS.slice(0, 2), { href: "/admin", label: "Admin" }, ...TABS.slice(2)] : TABS;
 
   return (
     <div role="tablist" className="flex items-center gap-6 border-b border-border">

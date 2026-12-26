@@ -110,8 +110,8 @@ export default function PrivacyContent() {
 
           <Section title="7. Your rights and choices">
             <p>
-              Business owners can access, correct, or delete their account information directly from the
-              dashboard. If you are a business owner&apos;s customer and want to access, correct, or request
+              Business owners can access and correct their account information from the dashboard, and can
+              permanently delete their account and their shop&apos;s data under Settings, Account. If you are a business owner&apos;s customer and want to access, correct, or request
               deletion of your information, contact the business whose program you joined, or reach us directly at
               the email below and we will forward your request.
             </p>
