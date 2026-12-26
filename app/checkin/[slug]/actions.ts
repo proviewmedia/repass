@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { awardPoints } from "@/lib/points";
@@ -8,6 +8,7 @@ import { checkinCookieName, CHECKIN_COOLDOWN_MS } from "@/lib/checkin";
 import { normalizePhone } from "@/lib/pos-matching";
 import { sendWalletLinkEmail } from "@/lib/resend";
 import { isLive } from "@/lib/subscription";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export async function checkIn(slug: string, customerId: string) {
   const supabase = createAdminClient();
@@ -57,6 +58,12 @@ export async function linkByPhone(slug: string, formData: FormData) {
 
   if (!phone) {
     redirect(`/checkin/${slug}?error=${encodeURIComponent("Enter the phone number you signed up with.")}`);
+  }
+
+  // Slows down anyone trying phone numbers one after another to find a card.
+  const ip = clientIp(await headers());
+  if (!rateLimit(`link:${slug}:${ip}`, 10, 10 * 60 * 1000).ok) {
+    redirect(`/checkin/${slug}?error=${encodeURIComponent("Too many tries. Please wait a few minutes, or ask staff for help.")}`);
   }
 
   const supabase = createAdminClient();
@@ -118,6 +125,18 @@ export async function emailMyCard(slug: string, formData: FormData) {
 
   if (!phone) {
     redirect(`/checkin/${slug}?error=${encodeURIComponent("Enter the phone number you signed up with.")}`);
+  }
+
+  // Each request can send an email to a customer, so limit both the visitor
+  // and the number asked about. Over the limit gets the same neutral answer,
+  // so the limit doesn't reveal whether the number is enrolled.
+  const ip = clientIp(await headers());
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  if (
+    !rateLimit(`email-card:${slug}:${ip}`, 5, 10 * 60 * 1000).ok ||
+    !rateLimit(`email-card-phone:${slug}:${digits}`, 3, 60 * 60 * 1000).ok
+  ) {
+    redirect(neutral);
   }
 
   const supabase = createAdminClient();
