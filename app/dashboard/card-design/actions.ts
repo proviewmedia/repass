@@ -69,7 +69,7 @@ async function parseCardDetails(
   }
   return {
     details: {
-      websiteUrl: limitText(formData.get("cardWebsiteUrl"), 200),
+      websiteUrl: httpUrlOrNull(limitText(formData.get("cardWebsiteUrl"), 200)),
       phone: limitText(formData.get("cardPhone"), 40),
       rewardTerms: limitText(formData.get("cardRewardTerms"), 500),
       address,
@@ -79,6 +79,19 @@ async function parseCardDetails(
     },
     addressNotFound,
   };
+}
+
+// The website shows on customers' cards as a link, so only web addresses are
+// kept (no javascript: or other schemes). A bare domain gets https:// added.
+function httpUrlOrNull(value: string | null): string | null {
+  if (!value) return null;
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`;
+  try {
+    const url = new URL(withScheme);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 async function fetchActiveTiers(supabase: SupabaseClient, businessId: string): Promise<RewardTier[]> {
