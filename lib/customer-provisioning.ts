@@ -12,11 +12,20 @@ export interface ProvisionCustomerParams {
   lastName: string;
   email: string;
   phone: string;
+  /**
+   * True for the public join form, where nobody has proven they own the
+   * email. A matching dormant or removed row is still reused (so points
+   * aren't stranded), but its saved name and phone are kept, and the caller
+   * must only email the card link, never show it on screen.
+   */
+  publicJoin?: boolean;
 }
 
 export interface ProvisionCustomerResult {
   customerId: string;
   shareUrl: string;
+  /** True when an existing row (and its points) was reused. */
+  reclaimed: boolean;
 }
 
 // Shared by the public join flow and the dashboard's manual "Add customer"
@@ -32,6 +41,7 @@ export async function provisionCustomerPass({
   lastName,
   email,
   phone,
+  publicJoin = false,
 }: ProvisionCustomerParams): Promise<ProvisionCustomerResult> {
   const NOT_STARTED = " ";
 
@@ -42,7 +52,7 @@ export async function provisionCustomerPass({
 
   const { data: dormant } = await supabase
     .from("customers")
-    .select("id, points_balance")
+    .select("id, points_balance, first_name, last_name, phone")
     .eq("business_id", business.id)
     .ilike("email", sameEmail)
     .is("removed_at", null)
@@ -61,7 +71,7 @@ export async function provisionCustomerPass({
   if (!existing) {
     const { data: removed } = await supabase
       .from("customers")
-      .select("id, points_balance")
+      .select("id, points_balance, first_name, last_name, phone")
       .eq("business_id", business.id)
       .ilike("email", sameEmail)
       .not("removed_at", "is", null)
@@ -81,11 +91,14 @@ export async function provisionCustomerPass({
     notification: NOT_STARTED,
   });
 
+  // On the public form, someone typing another person's email must not be
+  // able to replace that person's saved name or phone (the phone is how a
+  // customer links their card at the counter). Blanks can still be filled in.
   const customerFields = {
-    first_name: firstName,
-    last_name: lastName,
+    first_name: publicJoin && existing?.first_name ? existing.first_name : firstName,
+    last_name: publicJoin && existing?.last_name ? existing.last_name : lastName,
     email,
-    phone,
+    phone: publicJoin && existing?.phone ? existing.phone : phone,
     ...passColumns(pass),
     last_notification: NOT_STARTED,
     // Clears the flag when the row being claimed was a removed customer.
@@ -105,5 +118,5 @@ export async function provisionCustomerPass({
     throw new Error(writeError.message);
   }
 
-  return { customerId, shareUrl: pass.shareUrl };
+  return { customerId, shareUrl: pass.shareUrl, reclaimed: Boolean(existing) };
 }

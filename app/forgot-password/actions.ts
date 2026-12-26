@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { codeForAuthError, looksLikeEmail } from "@/lib/auth-messages";
 import { rememberEmail } from "@/lib/pending-email";
 import { requestOrigin } from "@/lib/site-url";
+import { headers } from "next/headers";
+import { clientIp, rateLimitShared } from "@/lib/rate-limit";
 
 function back(params: Record<string, string>): never {
   redirect(`/forgot-password?${new URLSearchParams(params).toString()}`);
@@ -14,6 +16,15 @@ export async function requestReset(formData: FormData) {
   const email = String(formData.get("email") || "").trim().toLowerCase();
   if (email) await rememberEmail(email);
   if (!looksLikeEmail(email)) back({ error: "invalid_email" });
+
+  // Each request sends an email, so limit the visitor and the address.
+  const ip = clientIp(await headers());
+  if (
+    !(await rateLimitShared(`reset-ip:${ip}`, 5, 10 * 60 * 1000)).ok ||
+    !(await rateLimitShared(`reset-email:${email}`, 3, 60 * 60 * 1000)).ok
+  ) {
+    back({ error: "email_rate_limit" });
+  }
 
   const supabase = await createClient();
   let failure: string | null = null;

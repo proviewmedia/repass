@@ -8,7 +8,7 @@ import { checkinCookieName, CHECKIN_COOLDOWN_MS } from "@/lib/checkin";
 import { normalizePhone } from "@/lib/pos-matching";
 import { sendWalletLinkEmail } from "@/lib/resend";
 import { isLive } from "@/lib/subscription";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimitShared } from "@/lib/rate-limit";
 
 export async function checkIn(slug: string, customerId: string) {
   const supabase = createAdminClient();
@@ -35,19 +35,28 @@ export async function checkIn(slug: string, customerId: string) {
     redirect(`/checkin/${slug}?error=${encodeURIComponent("We couldn't find your card on this phone.")}`);
   }
 
-  if (customer!.last_checkin_at) {
-    const sinceMs = Date.now() - new Date(customer!.last_checkin_at).getTime();
-    if (sinceMs < CHECKIN_COOLDOWN_MS) {
-      redirect(`/checkin/${slug}?alreadyCheckedIn=1`);
-    }
+  // Claim today's check-in in one conditional update before awarding the
+  // point. Two taps sent at the same moment can't both pass the cooldown: only
+  // the request whose update matched a row goes on to earn.
+  const now = new Date();
+  const cutoff = new Date(now.getTime() - CHECKIN_COOLDOWN_MS).toISOString();
+  const { data: claimed } = await supabase
+    .from("customers")
+    .update({ last_checkin_at: now.toISOString() })
+    .eq("id", customer!.id)
+    .eq("business_id", business!.id)
+    .or(`last_checkin_at.is.null,last_checkin_at.lt."${cutoff}"`)
+    .select("id");
+
+  if (!claimed || claimed.length === 0) {
+    redirect(`/checkin/${slug}?alreadyCheckedIn=1`);
   }
 
   const { newBalance } = await awardPoints({
     supabase,
-    customerId,
+    customerId: customer!.id,
     businessId: business!.id,
     source: "checkin",
-    extraCustomerFields: { last_checkin_at: new Date().toISOString() },
   });
 
   redirect(`/checkin/${slug}?success=1&points=${newBalance}`);
@@ -62,7 +71,7 @@ export async function linkByPhone(slug: string, formData: FormData) {
 
   // Slows down anyone trying phone numbers one after another to find a card.
   const ip = clientIp(await headers());
-  if (!rateLimit(`link:${slug}:${ip}`, 10, 10 * 60 * 1000).ok) {
+  if (!(await rateLimitShared(`link:${slug}:${ip}`, 10, 10 * 60 * 1000)).ok) {
     redirect(`/checkin/${slug}?error=${encodeURIComponent("Too many tries. Please wait a few minutes, or ask staff for help.")}`);
   }
 
@@ -133,8 +142,8 @@ export async function emailMyCard(slug: string, formData: FormData) {
   const ip = clientIp(await headers());
   const digits = phone.replace(/\D/g, "").slice(-10);
   if (
-    !rateLimit(`email-card:${slug}:${ip}`, 5, 10 * 60 * 1000).ok ||
-    !rateLimit(`email-card-phone:${slug}:${digits}`, 3, 60 * 60 * 1000).ok
+    !(await rateLimitShared(`email-card:${slug}:${ip}`, 5, 10 * 60 * 1000)).ok ||
+    !(await rateLimitShared(`email-card-phone:${slug}:${digits}`, 3, 60 * 60 * 1000)).ok
   ) {
     redirect(neutral);
   }
