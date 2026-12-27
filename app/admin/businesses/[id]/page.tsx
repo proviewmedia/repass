@@ -1,26 +1,15 @@
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isCurrentUserAdmin } from "@/lib/admin";
+import { logAccess } from "@/lib/access-log";
+import { requireAdmin } from "@/lib/admin";
 import { Badge } from "@/components/ui/badge";
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default async function AdminBusinessPage({ params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = await paramsPromise;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect(`/login?redirectTo=/admin/businesses/${params.id}`);
-  }
-
-  if (!(await isCurrentUserAdmin())) {
-    notFound();
-  }
+  const { user } = await requireAdmin(`/admin/businesses/${params.id}`);
 
   const admin = createAdminClient();
   const { data: business } = await admin
@@ -39,6 +28,14 @@ export default async function AdminBusinessPage({ params: paramsPromise }: { par
     .eq("business_id", business.id)
     .is("removed_at", null)
     .order("created_at", { ascending: false });
+
+  logAccess({
+    actor: "admin",
+    actorId: user.id,
+    action: "customers.list",
+    businessId: business.id,
+    count: customers?.length ?? 0,
+  });
 
   const { data: tiers } = await admin
     .from("reward_tiers")

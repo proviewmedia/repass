@@ -10,7 +10,7 @@ import "@/app/auth.css";
 // hairlines, and a navy panel with the soft glow from the site's closing
 // band. On phones the panel drops away and the form fills the screen.
 
-type Aside = "card" | "setup";
+type Aside = "card" | "setup" | "security";
 
 const SETUP_STEPS = [
   { title: "Name your shop", body: "Pick your sign up link and first reward." },
@@ -63,6 +63,27 @@ function SetupAside({ current = 0 }: { current?: number }) {
   );
 }
 
+// No sample card here: its QR code could be mistaken for the one to scan.
+function SecurityAside() {
+  return (
+    <>
+      <p className="au-aside-kicker">Two-step login</p>
+      <h2 className="au-aside-title">Your customers trust you with their details.</h2>
+      <ul className="au-aside-list au-aside-list--text">
+        <li>
+          <Check className="h-4 w-4" /> A stolen password isn&apos;t enough
+        </li>
+        <li>
+          <Check className="h-4 w-4" /> Works with any authenticator app
+        </li>
+        <li>
+          <Check className="h-4 w-4" /> A new code every 30 seconds
+        </li>
+      </ul>
+    </>
+  );
+}
+
 export function AuthShell({
   title,
   subtitle,
@@ -103,7 +124,7 @@ export function AuthShell({
       </div>
       <aside className="au-aside">
         <div className="au-aside-glow" aria-hidden="true" />
-        <div className="au-aside-inner">{aside === "setup" ? <SetupAside current={step} /> : <CardAside />}</div>
+        <div className="au-aside-inner">{aside === "setup" ? <SetupAside current={step} /> : aside === "security" ? <SecurityAside /> : <CardAside />}</div>
       </aside>
     </div>
   );

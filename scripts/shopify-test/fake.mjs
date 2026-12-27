@@ -1,5 +1,5 @@
 import http from "node:http"; import { randomUUID } from "node:crypto";
-const db = { businesses:[], customers:[], pos_connections:[], reward_tiers:[], point_events:[], shopify_subscriptions:[], apple_passes:[], apple_wallet_registrations:[], apple_wallet_devices:[], clover_subscriptions:[], owner_emails:[] };
+const db = { businesses:[], customers:[], pos_connections:[], reward_tiers:[], point_events:[], shopify_subscriptions:[], apple_passes:[], apple_wallet_registrations:[], apple_wallet_devices:[], clover_subscriptions:[], owner_emails:[], access_log:[] };
 const cfg = { sub:null, partnerDown:false, refuseRefresh:false, shopifyCustomers:[] }; const log = [];
 const defaults = { businesses:()=>({id:randomUUID(),subscription_status:"incomplete",points_per_action:1,sharing_prohibited:true,points_display_style:"number",stripe_customer_id:null,logo_url:null}), customers:()=>({id:randomUUID(),points_balance:0,removed_at:null,share_url:null,apple_pass_serial:null,google_wallet_object_id:null}), pos_connections:()=>({id:randomUUID(),award_online_orders:false,disconnected_at:null}), reward_tiers:()=>({id:randomUUID(),archived_at:null,square_discount_id:null}), point_events:()=>({id:randomUUID()}) };
 let clock = Date.now();

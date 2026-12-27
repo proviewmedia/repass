@@ -17,7 +17,7 @@ export default function TermsContent() {
       <div className="flex flex-col gap-2 pb-6">
         <h1 className="text-[28px] font-bold tracking-tight">Terms of Service</h1>
         <p className="text-[13.5px] text-muted-foreground">
-          Effective and last updated: December 18, 2026. This agreement is between you (a business owner operating
+          Effective and last updated: December 27, 2026. This agreement is between you (a business owner operating
           a loyalty program) and CV Management Solutions, LLC (&ldquo;CV Management Solutions,&rdquo;
           &ldquo;Repass Connect,&rdquo; &ldquo;we,&rdquo; &ldquo;us&rdquo;), the operator of Repass Connect.
         </p>
@@ -112,6 +112,14 @@ export default function TermsContent() {
               You are responsible for having the right to connect your point-of-sale account to Repass Connect and for your
               own compliance obligations as a merchant (including PCI-DSS, which is unaffected by Repass Connect since
               Repass Connect never touches payment card data).
+            </p>
+            <p>
+              Our{" "}
+              <a href="/data-agreement" className="underline">
+                Data Agreement
+              </a>{" "}
+              is part of these Terms. It says what we may do with your customers&apos; details, how we protect them, how
+              long we keep them, and when we&apos;d tell you about a leak.
             </p>
           </Section>
 

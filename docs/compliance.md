@@ -21,7 +21,7 @@ Every third-party processor Repass Connect's code actually calls, as of this dat
 | **Shopify** | (If connected) Read of paid order channel and the attached customer's email/phone (protected customer data, Level 2), and a read of the shop's customer list for import (`read_orders`, `read_customers`, read-only). Acts on Shopify's mandatory privacy webhooks (erases the shopper or the store, emails us data requests); app fees for Shopify shops are charged by Shopify; see docs/shopify.md | Shopify Partner Program Agreement + API License and Terms of Use |
 | **Resend** | Transactional email delivery (wallet-link emails) | Resend DPA (published at resend.com/legal/dpa) |
 | **Vercel** | Application hosting, environment/secret storage | Vercel DPA (published at vercel.com/legal/dpa) |
-| **Anthropic (Claude / Claude Code)** | AI coding assistant used to build and maintain the Repass Connect codebase — no standing access to production customer data | Anthropic Commercial Terms + DPA (published at anthropic.com/legal) |
+| **Anthropic (Claude / Claude Code)** | AI assistant used to build and maintain the codebase. When asked, it can also query the live database through the Supabase connection, so it may see customer records | Anthropic Commercial Terms + DPA (published at anthropic.com/legal) |
 
 **Action item, not yet done:** formally countersigning/attaching each
 provider's DPA under CV Management Solutions, LLC's account (most are self-serve/
@@ -128,3 +128,32 @@ commercial use).
   signs a short-lived, HMAC-signed `state` parameter (`lib/crypto.ts`'s
   `signState`/`verifyState`) to prevent cross-site request forgery during
   the OAuth handshake.
+- **Two-step login**: optional for shop owners (Settings, Account), required
+  for the admin pages (`lib/admin.ts`, `requireAdmin`). The database enforces
+  it too: once an account has it, a password-only session gets no rows
+  (`two_step_ok()` in `20261227000000_data_protection.sql`).
+- **Access log**: `access_log` records who opened, changed or erased customer
+  details in the dashboard, the admin pages and the Shopify app. Owners can't
+  read it and the server can't edit it. It doesn't see queries made straight on
+  the database (the Supabase dashboard, Claude's connection, or an owner calling
+  Supabase directly with their own login).
+- **Preventing data loss and leaks**: secrets only in Vercel; no customer
+  export button; server logs use ids, not contact details; testing on made-up
+  data. There is no automated scanning for data leaving the system.
+
+## 5. Where each data promise is kept
+
+The public promises are in `/privacy` and `/data-agreement`. If one changes,
+change the code and both pages together. Neither page has been reviewed by a
+lawyer.
+
+| Promise | Kept by |
+|---|---|
+| Removed customers erased after 90 days | `lib/retention.ts`, daily cron, needs `DATA_RETENTION_ENABLED=true` |
+| Customers of shops inactive for 12 months erased | Same, using `businesses.inactive_since` |
+| Access log kept 12 months | Same |
+| Deleted accounts erased right away | `app/dashboard/settings/account/actions.ts` |
+| Backups kept no more than 7 days | Supabase Pro keeps daily backups 7 days. Free has none. Delete any backup made by hand within 7 days |
+| Shops told of a leak within 72 hours | `docs/incident-plan.md` |
+| Testing on made-up customers | `scripts/test-db` |
+| New companies handling data announced first | By hand: update both pages and email shops |

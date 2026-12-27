@@ -1,6 +1,8 @@
 import { redirect, notFound } from "next/navigation";
+import { logAccess } from "@/lib/access-log";
 import { createClient } from "@/lib/supabase/server";
 import { updateCustomer, removeCustomer, resendWalletLink, restoreCustomer } from "./actions";
+import { REMOVED_CUSTOMER_DAYS } from "@/lib/retention";
 import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +32,7 @@ export default async function EditCustomerPage({
   // them instead of 404ing on a customer who still exists.
   const { data } = await supabase
     .from("customers")
-    .select("id, first_name, last_name, email, phone, points_balance, share_url, removed_at, businesses!inner(owner_user_id)")
+    .select("id, first_name, last_name, email, phone, points_balance, share_url, removed_at, business_id, businesses!inner(owner_user_id)")
     .eq("id", params.id)
     .single();
 
@@ -43,12 +45,21 @@ export default async function EditCustomerPage({
     points_balance: number;
     share_url: string | null;
     removed_at: string | null;
+    business_id: string;
     businesses: { owner_user_id: string };
   } | null;
 
   if (!customer || customer.businesses.owner_user_id !== user!.id) {
     notFound();
   }
+
+  logAccess({
+    actor: "owner",
+    actorId: user!.id,
+    action: "customer.view",
+    businessId: customer!.business_id,
+    customerId: customer!.id,
+  });
 
   const fullName = `${customer!.first_name} ${customer!.last_name || ""}`.trim();
 
@@ -72,7 +83,7 @@ export default async function EditCustomerPage({
                 <CardDescription>
                   Their {customer!.points_balance} point{customer!.points_balance === 1 ? "" : "s"} and full history were
                   kept. Restoring issues a new wallet pass, because the old one was revoked when they were removed, and
-                  carries their balance over.
+                  carries their balance over. Removed customers are erased for good after {REMOVED_CUSTOMER_DAYS} days.
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
@@ -188,7 +199,8 @@ export default async function EditCustomerPage({
             <CardHeader>
               <CardTitle className="text-destructive">Danger zone</CardTitle>
               <CardDescription>
-                Removes their wallet pass and takes them off your active customer list. Their point history is kept.
+                Removes their wallet pass and takes them off your customer list. You can restore them for{" "}
+                {REMOVED_CUSTOMER_DAYS} days, then their details and point history are erased.
               </CardDescription>
             </CardHeader>
             <CardContent>

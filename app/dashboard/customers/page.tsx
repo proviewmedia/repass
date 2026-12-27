@@ -2,6 +2,7 @@ import { getCurrentBusiness } from "@/lib/current-business";
 import { Alert } from "@/components/ui/alert";
 import CustomersTable from "./CustomersTable";
 import { isLive } from "@/lib/subscription";
+import { logAccess } from "@/lib/access-log";
 
 export default async function CustomersPage({
   searchParams: searchParamsPromise,
@@ -9,7 +10,7 @@ export default async function CustomersPage({
   searchParams: Promise<{ updated?: string; removed?: string; added?: string; error?: string }>;
 }) {
   const searchParams = await searchParamsPromise;
-  const { supabase, business } = await getCurrentBusiness();
+  const { supabase, business, user } = await getCurrentBusiness();
 
   const { data: customers } = await supabase
     .from("customers")
@@ -17,6 +18,14 @@ export default async function CustomersPage({
     .eq("business_id", business.id)
     .is("removed_at", null)
     .order("created_at", { ascending: false });
+
+  logAccess({
+    actor: "owner",
+    actorId: user.id,
+    action: "customers.list",
+    businessId: business.id,
+    count: customers?.length ?? 0,
+  });
 
   return (
     <main className="dash-content">
