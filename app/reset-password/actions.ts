@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { MIN_PASSWORD_LENGTH, codeForAuthError } from "@/lib/auth-messages";
+import { twoStepState } from "@/lib/two-step";
 
 function back(params: Record<string, string>): never {
   redirect(`/reset-password?${new URLSearchParams(params).toString()}`);
@@ -20,6 +21,8 @@ export async function updatePassword(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/forgot-password?error=session_missing");
+
+  if ((await twoStepState(supabase, user)) === "needed") redirect("/login/verify?redirectTo=/reset-password");
 
   let failure: string | null = null;
   try {

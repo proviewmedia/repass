@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { ACCESS_LOG_MONTHS, INACTIVE_SHOP_MONTHS, REMOVED_CUSTOMER_DAYS } from "@/lib/retention";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -17,7 +18,7 @@ export default function PrivacyContent() {
       <div className="flex flex-col gap-2 pb-6">
         <h1 className="text-[28px] font-bold tracking-tight">Privacy Notice</h1>
         <p className="text-[13.5px] text-muted-foreground">
-          Effective and last updated: December 18, 2026. This notice explains what CV Management Solutions, LLC,
+          Effective and last updated: December 27, 2026. This notice explains what CV Management Solutions, LLC,
           operator of Repass Connect (&ldquo;we,&rdquo; &ldquo;us&rdquo;), collects, how it&apos;s used, and how it&apos;s
           protected.
         </p>
@@ -47,8 +48,9 @@ export default function PrivacyContent() {
               system.
             </p>
             <p>
-              <strong className="font-semibold text-foreground">Automatically:</strong> only what&apos;s needed to
-              keep you signed in (an authentication session). Repass Connect does not currently use analytics or
+              <strong className="font-semibold text-foreground">Automatically:</strong> what&apos;s needed to
+              keep you signed in (an authentication session), what a phone needs to receive updates to its wallet card, and
+              a record of when customer details are opened and by whom. Repass Connect does not currently use analytics or
               advertising tracking cookies, and does not run any session-recording or screen-recording tool on its
               site.
             </p>
@@ -70,7 +72,8 @@ export default function PrivacyContent() {
               Customer and account data is stored in our database, hosted by Supabase. Depending on which features
               you use, data also passes through: Stripe (billing), Apple and Google (Apple Wallet and Google Wallet cards), Resend
               (transactional email), Vercel (hosting), and, if connected, Square, Shopify, Clover, and/or your own Stripe
-              account. Each of these providers processes data only as needed to provide their part of the service
+              account. Anthropic&apos;s Claude helps us build and
+              maintain the service (section 9). Each of these providers processes data only as needed to provide their part of the service
               to us.
             </p>
           </Section>
@@ -98,14 +101,25 @@ export default function PrivacyContent() {
             </p>
           </Section>
 
-          <Section title="6. Data retention">
-            <p>
-              Customer records are retained for as long as your account is active. Removing a customer from your
-              dashboard marks their record as removed and revokes their wallet pass; it does not immediately erase
-              their historical point-activity records, which are kept for your own program&apos;s recordkeeping.
-              You can request permanent deletion of a specific customer&apos;s data by contacting us at the address
-              below.
-            </p>
+          <Section title="6. How long we keep it">
+            <ul className="list-disc pl-5">
+              <li>Customers in a shop&apos;s program: for as long as the shop is active;</li>
+              <li>
+                Customers a shop removes: their wallet card stops working right away. We keep their record for{" "}
+                {REMOVED_CUSTOMER_DAYS} days so the shop can bring them back, then erase it with their point history;
+              </li>
+              <li>
+                Shops whose subscription ends: {INACTIVE_SHOP_MONTHS} months, in case they come back, then their customers
+                are erased;
+              </li>
+              <li>Shops that delete their account: the shop and its customers are erased right away;</li>
+              <li>The record of who opened customer details: {ACCESS_LOG_MONTHS} months;</li>
+              <li>
+                Backups: when the database is backed up, each backup is kept for no more than 7 days. Anything we erase is
+                gone from backups within 7 days too.
+              </li>
+            </ul>
+            <p>You can ask us to erase a specific person sooner by writing to the address below.</p>
           </Section>
 
           <Section title="7. Your rights and choices">
@@ -120,16 +134,19 @@ export default function PrivacyContent() {
           <Section title="8. Security">
             <p>
               Point-of-sale access tokens are encrypted at rest (AES-256-GCM). Access to a business&apos;s data is
-              restricted to that business&apos;s own account via database-level row security. All traffic to Repass Connect
-              is encrypted in transit (HTTPS). See our published security practices for full detail.
+              restricted to that business&apos;s own account via database-level row security. Shop owners can add two-step
+              login, and our own admin pages require it. If customer details are ever leaked, we tell the affected shops
+              within 72 hours of finding out. All traffic to Repass Connect
+              is encrypted in transit (HTTPS). Our Data Agreement with shops has the full list.
             </p>
           </Section>
 
           <Section title="9. AI tools used to build and operate Repass Connect">
             <p>
-              Repass Connect is built and maintained with the help of Anthropic&apos;s Claude, an AI coding assistant.
-              Claude is used during development and maintenance of the Repass Connect codebase and does not have standing
-              access to production customer data as part of that process.
+              Repass Connect is built and maintained with the help of Anthropic&apos;s Claude, an AI assistant. Most of
+              that work is on the code. When we ask it to, Claude can also connect to our live database to check or fix
+              something, and it may see customer records while doing so. We use it only to run, fix and secure Repass
+              Connect.
             </p>
           </Section>
 

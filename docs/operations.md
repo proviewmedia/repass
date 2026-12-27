@@ -9,10 +9,22 @@ changes.
 | --- | --- | --- |
 | Production | repassconnect.com (Vercel, `main`) | Real Supabase project, live Stripe |
 | Preview | A Vercel URL per pull request | No Supabase settings, so signed in pages don't work there |
+| Test | `npm run dev:test` | The whole site on your computer with a made-up database |
 | Local | `npm run dev` | Your own `.env.local`, Stripe test mode |
 
-There is no separate staging database yet. Options, from cheapest: a second free Supabase
-project wired to Vercel's Preview environment, or Supabase branching on a paid plan.
+### The test database
+
+`npm run dev:test` prints three made-up logins and starts the site against a throwaway
+Postgres (`scripts/test-db`). It has the same tables and rules as the live database, built
+from `supabase/base_schema.sql` plus every file in `migrations/`, and none of its data. It
+starts fresh each time. Email, Stripe, register connections and wallet cards are off.
+
+Use it for trying things out. Never put real customers in it, and don't point `npm run dev`
+at the live project to test. `npm test` runs the database rules against the same thing, so a
+broken migration fails CI.
+
+A hosted test copy for Vercel previews would need a third Supabase project. The free plan
+allows two active projects and both are in use.
 
 ## Shipping a change
 
@@ -44,13 +56,32 @@ live with (add a column first, drop it in a later release), so a rollback stays 
   plan adds daily backups kept for 7 days, and point in time recovery as an add on.
 - Until then, take a manual dump before risky changes:
   `pg_dump "$DATABASE_URL" --no-owner -Fc -f repass-$(date +%F).dump`
-  (the connection string is in Supabase, Project Settings, Database).
+  (the connection string is in Supabase, Project Settings, Database). Keep it on an
+  encrypted disk and **delete it within 7 days**: the privacy notice promises that.
 - **Test a restore** at least once: restore the dump into a fresh local Postgres or a
   scratch Supabase project with `pg_restore --no-owner -d "$SCRATCH_URL" file.dump`, then
   check that businesses, customers and point_events have the expected row counts.
 - Wallet signing certificates (Apple `.p12`, Google service account key) live outside the
   repo. Keep a copy in a password manager; the Apple pass certificate expires
   Jan 16, 2028.
+
+## Customer data clean up
+
+`/api/cron/data-retention` runs daily and erases customers past the keep-by dates in
+`lib/retention.ts`. It erases nothing until `DATA_RETENTION_ENABLED=true` is set in Vercel
+Production. Add `?dryRun=1` to see what it would erase.
+
+## Two-step login
+
+Admin pages need it; shop owners can turn it on under Settings, Account. If someone loses
+their phone: check it's really them (reply to the email address on the account, and ask
+something only they'd know about their shop), then in Supabase open Authentication, Users,
+their account, and remove the factor. They can log in with their password and set it up again.
+
+## Who looked at customer details
+
+    select at, actor_type, actor_id, action, business_id, customer_id, customer_count
+    from access_log order by at desc limit 100;
 
 ## Monitoring
 

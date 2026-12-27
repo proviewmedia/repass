@@ -49,6 +49,18 @@ No separate log in is needed.
 7. Card changes the design and shows a code that puts a sample card on your
    phone. Settings changes how points are earned, and the plan.
 
+## Note for the reviewer
+
+Paste this with the steps. Shopify support suggested it on 2026-12-27.
+
+> This app connects only to Shopify and Shopify POS. It has no connection to any
+> other point of sale system, and never shows or offers one. Repass Connect also
+> has a separate website where merchants can connect
+> Square or Clover. That is not part of this app. A merchant who already has a
+> loyalty program on our website can link their Shopify store to it. If they
+> already pay us on the website, this app creates no charge for them. Merchants
+> who sign up in this app pay only through Shopify.
+
 ## Video script (English, about 2 minutes)
 
 Record the test store: install, set up, choose the plan, show the QR code, scan

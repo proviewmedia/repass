@@ -21,6 +21,7 @@ export type AuthErrorCode =
   | "link_expired"
   | "link_other_browser"
   | "session_missing"
+  | "wrong_code"
   | "unavailable"
   | "unknown";
 
@@ -40,6 +41,7 @@ export const AUTH_ERRORS: Record<AuthErrorCode, string> = {
   link_expired: "That link has expired or was already used. If you already confirmed your email, just log in.",
   link_other_browser: "Open the reset link in the same browser where you asked for it, or ask for a new one below.",
   session_missing: "Your reset link has run out. Ask for a new one below.",
+  wrong_code: "That code didn't match. Codes change every 30 seconds, so try the one showing now.",
   unavailable: "We couldn't reach Repass just now. Check your connection and try again.",
   unknown: "Something went wrong on our side. Try again in a moment.",
 };
@@ -101,6 +103,10 @@ export function codeForAuthError(error: AuthError | null | undefined): AuthError
     case "flow_state_not_found":
     case "bad_code_verifier":
       return "link_expired";
+    case "mfa_verification_failed":
+    case "mfa_verification_rejected":
+    case "mfa_challenge_expired":
+      return "wrong_code";
     case "session_not_found":
     case "session_expired":
       return "session_missing";

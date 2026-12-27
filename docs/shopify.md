@@ -3,25 +3,33 @@
 Repass Connect runs inside the Shopify admin. A paid order from a customer in
 the program earns them points, and Shopify bills the store.
 
-## Where we left off (2026-12-24)
+## Where we left off (2026-12-27)
 
-Built and tested with stand-ins on branch `shopify-app`. **Never opened inside
-a real Shopify admin yet**, because that needs the site deployed first. Nothing
-has changed in Shopify's dashboard. Everything new is off until its setting is
-turned on.
+Live, and opened inside the real Shopify admin of our own test store (Repass
+Test Cafe): every screen loads, saving works, and paid order #1003 added a point.
+Version `repass-connect-4` is released with the three privacy webhooks. Steps 1
+to 5 are done except uninstalling and an incognito window. Shopify billing is
+off. Nothing has been paid.
 
-### Biggest risk: the "third-party POS" rule
+Release app changes with the Shopify CLI and `shopify.app.toml`, not the form in
+the Dev Dashboard, which has no place for the privacy webhooks. Run
+`shopify app deploy --no-release` first and compare the new version with the live
+one: anything missing from the file is removed from the app.
 
-App Store rule 1.1.8 says Shopify is "not currently accepting apps that connect
-to a POS system outside of Shopify". Our website also connects Square and
-Clover. The Shopify app itself doesn't: it never mentions another register, and
-neither does the listing. A reviewer could still refuse it. If they ask, tell
-them plainly what the website does. Ask Shopify's Partner support about this
-rule **before** paying the $19.
+### What Shopify said about the two risky rules (2026-12-27)
 
-A second one: a shop that already pays us through Stripe can join its Shopify
-store and keep that plan. Rule 1.2 wants app charges to go through Shopify, so
-ask about this too.
+Asked Shopify Partner support by chat (advisor: Ryan; a transcript was to be
+emailed to the account). This is support's reading, not a promise: the App Review
+team decides.
+
+- **1.1.8, other registers:** Shopify is "not currently accepting apps that
+  connect to a POS system outside of Shopify". Our website connects Square and
+  Clover, the Shopify app doesn't, so it "does not appear to trigger" the rule.
+  Explain the split in the submission: the note is in
+  `docs/shopify-listing/listing.md`. Keep other registers out of the app.
+- **1.2, billing:** a shop that already pays us through Stripe on the website may
+  keep that plan, as long as the app never charges it. The app doesn't: it offers
+  no Shopify plan while another plan is active.
 
 ### Steps, in order
 
@@ -46,7 +54,7 @@ ask about this too.
    Not confirmed that this covers every address Vercel uses. After turning it on,
    run a customer import in the test store: if it fails with a 403, turn the
    policy off and use Vercel's static IPs (paid) instead.
-8. **Melvin:** ask Shopify about the two rules above, then choose Public
+8. **Melvin:** choose Public
    distribution (can't be undone) and pay the one-time $19.
 9. **Plan** (Partner Dashboard > Distribution > Manage listing > Pricing): Shopify
    App Pricing, $24.99 every 30 days or monthly, 30 day free trial, welcome link
