@@ -95,6 +95,7 @@ export function SiteFooter() {
           <span>© 2026 Proview Media Co.</span>
           <Link href="/privacy">Privacy Notice</Link>
           <Link href="/terms">Terms of Service</Link>
+          <Link href="/data-agreement">Data Agreement</Link>
         </div>
       </div>
     </footer>

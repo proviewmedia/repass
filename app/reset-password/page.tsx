@@ -4,6 +4,7 @@ import { AuthMessage, AuthShell } from "@/components/auth/AuthShell";
 import { AuthSubmit, PasswordField } from "@/components/auth/AuthFields";
 import { authErrorMessage, MIN_PASSWORD_LENGTH } from "@/lib/auth-messages";
 import { createClient } from "@/lib/supabase/server";
+import { twoStepState } from "@/lib/two-step";
 import { updatePassword } from "./actions";
 
 export const metadata: Metadata = { title: "Pick a new password" };
@@ -19,6 +20,9 @@ export default async function ResetPasswordPage({ searchParams: searchParamsProm
   // Only reachable from the link in a reset email, which signs the owner in
   // for this one step.
   if (!user) redirect("/forgot-password?error=session_missing");
+
+  // Changing the password needs the code too, on accounts that use one.
+  if ((await twoStepState(supabase, user)) === "needed") redirect("/login/verify?redirectTo=/reset-password");
 
   const error = authErrorMessage(searchParams.error);
 

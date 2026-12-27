@@ -13,6 +13,7 @@ const checks = [
   { path: "/pricing", status: 200 },
   { path: "/privacy", status: 200 },
   { path: "/terms", status: 200 },
+  { path: "/data-agreement", status: 200 },
   { path: "/login", status: 200 },
   { path: "/signup", status: 200 },
   { path: "/robots.txt", status: 200, contains: "Sitemap" },

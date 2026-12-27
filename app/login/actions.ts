@@ -6,6 +6,7 @@ import { codeForAuthError, looksLikeEmail } from "@/lib/auth-messages";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { rememberEmail, recalledEmail } from "@/lib/pending-email";
 import { requestOrigin } from "@/lib/site-url";
+import { hasTwoStep } from "@/lib/two-step";
 
 function back(params: Record<string, string>): never {
   const query = new URLSearchParams(params).toString();
@@ -24,14 +25,19 @@ export async function signIn(formData: FormData) {
 
   const supabase = await createClient();
   let failure: string | null = null;
+  let codeNeeded = false;
   try {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    codeNeeded = hasTwoStep(data.user);
     if (error) failure = codeForAuthError(error);
   } catch {
     failure = "unavailable";
   }
   if (failure) back({ error: failure, ...keep });
 
+  // middleware.ts would send them there too, but a redirect that follows a form
+  // leaves the old address in the address bar.
+  if (codeNeeded) redirect(`/login/verify?${new URLSearchParams({ redirectTo }).toString()}`);
   redirect(redirectTo);
 }
 

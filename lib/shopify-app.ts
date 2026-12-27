@@ -7,6 +7,7 @@
 import { randomBytes } from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import QRCode from "qrcode";
+import { logAccess, type AccessAction } from "@/lib/access-log";
 import { MAX_STAMPS } from "@/lib/apple-pass/layout";
 import { PRESET_HEX } from "@/lib/apple-pass/look";
 import { refreshShopCards } from "@/lib/card-refresh";
@@ -65,6 +66,10 @@ function wholeNumber(value: unknown, label: string, max = 100000): number {
   const n = Number(value);
   if (!Number.isInteger(n) || n < 1 || n > max) throw new AppError(`${label} must be a whole number, 1 or more.`);
   return n;
+}
+
+function logStore(ctx: AppContext, action: AccessAction, businessId: string, about?: { customerId?: string; count?: number }) {
+  logAccess({ actor: "shopify", actorId: ctx.shop, action, businessId, ...about });
 }
 
 // ---------------------------------------------------------------- connection
@@ -244,6 +249,7 @@ async function listCustomersPage(ctx: AppContext, body: Record<string, unknown>)
   }
   const { data, count: total, error } = await query;
   if (error) throw error;
+  logStore(ctx, search ? "customers.search" : "customers.list", business.id, { count: data?.length ?? 0 });
   return {
     customers: (data ?? []).map((c) => ({
       id: c.id as string,
@@ -425,6 +431,7 @@ export async function redactCustomer(
       const { error: deleteError } = await admin.from("customers").delete().eq("id", row.id).eq("business_id", business_id);
       if (deleteError) throw deleteError;
       erased++;
+      logAccess({ actor: "system", actorId: shop, action: "customers.erase", businessId: business_id, count: 1 });
     }
   }
   return erased;
@@ -630,10 +637,12 @@ async function removeCustomer(ctx: AppContext, body: Record<string, unknown>) {
     .eq("id", customer.id)
     .eq("business_id", business.id);
   if (updateError) throw updateError;
+  logStore(ctx, "customer.remove", business.id, { customerId: customer.id });
 }
 
 async function importCustomers(ctx: AppContext) {
-  const { connection } = await requireShop(ctx);
+  const { connection, business } = await requireShop(ctx);
+  logStore(ctx, "customers.import", business.id);
   try {
     return await importShopifyCustomersInto(ctx.admin, connection);
   } catch (err) {

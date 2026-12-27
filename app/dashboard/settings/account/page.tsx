@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { hasTwoStep } from "@/lib/two-step";
 import { deleteAccount } from "./actions";
 
 export const metadata = { title: "Account" };
@@ -15,6 +16,7 @@ export default async function AccountSettingsPage({
 }) {
   const searchParams = await searchParamsPromise;
   const { user, business } = await getCurrentBusiness();
+  const twoStep = hasTwoStep(user);
   const shopName = String(business.name).trim();
 
   return (
@@ -24,6 +26,22 @@ export default async function AccountSettingsPage({
           <CardTitle>Your account</CardTitle>
           <CardDescription>Signed in as {user.email}.</CardDescription>
         </CardHeader>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Two-step login</CardTitle>
+          <CardDescription>
+            {twoStep
+              ? "On. Logging in takes your password and a code from your phone."
+              : "Off. Add a code from your phone on top of your password, so a stolen password isn't enough to see your customers."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant={twoStep ? "ghost" : "default"} className="self-start">
+            <a href="/two-step">{twoStep ? "Manage two-step login" : "Turn on two-step login"}</a>
+          </Button>
+        </CardContent>
       </Card>
 
       <Card className="border-destructive/30">

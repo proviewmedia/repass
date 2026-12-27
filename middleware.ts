@@ -1,8 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { User } from "@supabase/supabase-js";
+import { twoStepState, type TwoStepState } from "@/lib/two-step";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/admin"];
+const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/admin", "/two-step"];
 // Pages for signed out owners. Someone already signed in goes straight to
 // their dashboard instead of seeing a log in form again.
 const SIGNED_OUT_ONLY = ["/login", "/signup", "/forgot-password"];
@@ -50,9 +51,11 @@ export async function middleware(request: NextRequest) {
   );
 
   let user: User | null = null;
+  let twoStep: TwoStepState = "off";
   try {
     const { data } = await supabase.auth.getUser();
     user = data.user;
+    if (user) twoStep = await twoStepState(supabase, user);
   } catch {
     // Supabase unreachable: treat as signed out. Protected pages send them to
     // log in, where the form explains if the outage continues.
@@ -63,6 +66,15 @@ export async function middleware(request: NextRequest) {
   if (isProtected && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.search = "";
+    url.searchParams.set("redirectTo", pathname);
+    return NextResponse.redirect(url);
+  }
+
+  // Password accepted, but this account also wants a code.
+  if (isProtected && twoStep === "needed") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login/verify";
     url.search = "";
     url.searchParams.set("redirectTo", pathname);
     return NextResponse.redirect(url);
@@ -79,5 +91,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/login", "/signup", "/forgot-password", "/dashboard/:path*", "/onboarding/:path*", "/admin/:path*"],
+  matcher: ["/", "/login", "/signup", "/forgot-password", "/dashboard/:path*", "/onboarding/:path*", "/admin/:path*", "/two-step"],
 };

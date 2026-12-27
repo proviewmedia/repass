@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { logAccess, type AccessAction } from "@/lib/access-log";
 import { createClient } from "@/lib/supabase/server";
 import { BUSINESS_BRANDING_COLUMNS, toPassBusinessInput, type BusinessBrandingRow } from "@/lib/wallet";
 import { fetchActiveRewardTiers } from "@/lib/reward-tiers";
@@ -51,7 +52,10 @@ async function requireOwnedCustomer(customerId: string, options: { includeRemove
     redirect("/dashboard/customers?error=" + encodeURIComponent("Customer not found."));
   }
 
-  return { supabase, customer: customer! };
+  const log = (action: AccessAction) =>
+    logAccess({ actor: "owner", actorId: user!.id, action, businessId: customer!.business_id, customerId });
+
+  return { supabase, customer: customer!, log };
 }
 
 // Re-sends the wallet link a customer already has. Nothing is reissued: the
@@ -95,7 +99,7 @@ export async function resendWalletLink(customerId: string) {
 // stored share_url pointing at nothing. The points balance is
 // carried over untouched: the row was never deleted, only marked.
 export async function restoreCustomer(customerId: string) {
-  const { supabase, customer } = await requireOwnedCustomer(customerId, { includeRemoved: true });
+  const { supabase, customer, log } = await requireOwnedCustomer(customerId, { includeRemoved: true });
   const back = `/dashboard/customers/${customerId}`;
 
   if (!customer.removed_at) {
@@ -126,6 +130,7 @@ export async function restoreCustomer(customerId: string) {
     })
     .eq("id", customerId);
 
+  log("customer.restore");
   redirect(`${back}?restored=1`);
 }
 
@@ -146,7 +151,7 @@ export async function updateCustomer(customerId: string, formData: FormData) {
     redirect(`/dashboard/customers/${customerId}?error=${encodeURIComponent("Phone number is required.")}`);
   }
 
-  const { supabase, customer } = await requireOwnedCustomer(customerId);
+  const { supabase, customer, log } = await requireOwnedCustomer(customerId);
   const business = customer.businesses;
   const balanceChanged = pointsBalance !== customer.points_balance;
 
@@ -158,6 +163,8 @@ export async function updateCustomer(customerId: string, formData: FormData) {
   if (error) {
     redirect(`/dashboard/customers/${customerId}?error=${encodeURIComponent(error.message)}`);
   }
+
+  log("customer.edit");
 
   if (balanceChanged) {
     await supabase.from("point_events").insert({
@@ -182,7 +189,7 @@ export async function updateCustomer(customerId: string, formData: FormData) {
 
 export async function removeCustomer(customerId: string, formData: FormData) {
   const confirmName = String(formData.get("confirmName") || "").trim();
-  const { supabase, customer } = await requireOwnedCustomer(customerId);
+  const { supabase, customer, log } = await requireOwnedCustomer(customerId);
   const fullName = `${customer.first_name} ${customer.last_name || ""}`.trim();
 
   if (confirmName !== fullName) {
@@ -199,5 +206,6 @@ export async function removeCustomer(customerId: string, formData: FormData) {
 
   await supabase.from("customers").update({ removed_at: new Date().toISOString() }).eq("id", customerId);
 
+  log("customer.remove");
   redirect("/dashboard/customers?removed=1");
 }

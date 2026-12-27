@@ -72,6 +72,7 @@ await cfg({sub:{trialEndsAt:null}}); s=await(await get(mint(W),"?fresh=1")).json
 // privacy
 await hook(A,"customers/data_request",{customer:{id:77,email:"ana@example.com"}}); const mail=(await log()).filter(x=>x.kind==="email").at(-1); ok("data request reaches our inbox without naming them",mail.to==="hello@proviewmedia.co"&&!JSON.stringify(mail).includes("ana@"),mail);
 await hook(A,"customers/redact",{customer:{id:77,email:"ana@example.com"}}); d=await db(); ok("erases a shopper and only them",!d.customers.some(x=>x.id===ana.id)&&d.customers.some(x=>x.email==="bo@example.com"));
+await new Promise(r=>setTimeout(r,300)); const seen=(await db()).access_log; ok("opening, removing and erasing customers is recorded",["customers.list","customers.search","customers.erase"].every(a=>seen.some(x=>x.action===a&&x.actor_id&&x.business_id)),seen.slice(0,3)); ok("the record holds no contact details",!/ana@|bo@|Lopez/.test(JSON.stringify(seen)));
 // uninstall
 await hook(A,"app/uninstalled",{},{"x-shopify-triggered-at":new Date(Date.now()-36e5).toISOString()}); d=await db(); ok("late uninstall notice ignored after coming back",d.pos_connections.find(x=>x.external_merchant_id===A).disconnected_at===null);
 await hook(A,"shop/redact",{}); ok("erase notice ignored while installed",(await db()).businesses.some(b=>b.slug==="desert-bean"));

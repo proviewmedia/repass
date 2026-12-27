@@ -1,26 +1,13 @@
-import { redirect, notFound } from "next/navigation";
 import { isLive } from "@/lib/subscription";
 import { Building2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isCurrentUserAdmin } from "@/lib/admin";
+import { requireAdmin } from "@/lib/admin";
 import { Badge } from "@/components/ui/badge";
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default async function AdminPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/login?redirectTo=/admin");
-  }
-
-  if (!(await isCurrentUserAdmin())) {
-    notFound();
-  }
+  await requireAdmin("/admin");
 
   const admin = createAdminClient();
   const { data: businesses } = await admin
