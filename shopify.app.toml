@@ -1,11 +1,10 @@
-# How the app is set up in Shopify, kept here as the record of what to enter in
-# the Dev Dashboard (Versions > Create a version). Not released yet: releasing
-# it before the site runs with SHOPIFY_EMBEDDED=on would break the app.
-# client_id is filled in from Shopify when it's used with the Shopify CLI.
+# How the app is set up in Shopify. Release changes with the Shopify CLI
+# (`shopify app deploy`), not the Dev Dashboard form: the form has no place for
+# the privacy webhooks below. client_id is public, not a secret.
 
 name = "Repass Connect"
 handle = "repass-connect"
-client_id = ""
+client_id = "53577f79bffa4c988decd48a3db4e076"
 application_url = "https://repassconnect.com/shopify"
 embedded = true
 
@@ -26,3 +25,9 @@ api_version = "2026-10"
 # Nothing of ours loads on a store's website.
 [network_access]
 allowed_sources = []
+allowed_navigation_hosts = []
+
+# Shown to store customers. Leaving these out removes them from the live app.
+[legal_compliance]
+buyer_privacy_policy_url = "https://repassconnect.com/privacy"
+buyer_terms_of_service_url = "https://repassconnect.com/terms"

@@ -3,12 +3,18 @@
 Repass Connect runs inside the Shopify admin. A paid order from a customer in
 the program earns them points, and Shopify bills the store.
 
-## Where we left off (2026-12-24)
+## Where we left off (2026-12-27)
 
-Built and tested with stand-ins on branch `shopify-app`. **Never opened inside
-a real Shopify admin yet**, because that needs the site deployed first. Nothing
-has changed in Shopify's dashboard. Everything new is off until its setting is
-turned on.
+Live, and opened inside the real Shopify admin of our own test store (Repass
+Test Cafe): every screen loads, saving works, and paid order #1003 added a point.
+Version `repass-connect-4` is released with the three privacy webhooks. Steps 1
+to 5 are done except uninstalling and an incognito window. Shopify billing is
+off. Nothing has been paid.
+
+Release app changes with the Shopify CLI and `shopify.app.toml`, not the form in
+the Dev Dashboard, which has no place for the privacy webhooks. Run
+`shopify app deploy --no-release` first and compare the new version with the live
+one: anything missing from the file is removed from the app.
 
 ### Biggest risk: the "third-party POS" rule
 
