@@ -6,6 +6,8 @@ import { codeForAuthError, looksLikeEmail } from "@/lib/auth-messages";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { rememberEmail, recalledEmail } from "@/lib/pending-email";
 import { requestOrigin } from "@/lib/site-url";
+import { headers } from "next/headers";
+import { clientIp, rateLimitShared } from "@/lib/rate-limit";
 import { hasTwoStep } from "@/lib/two-step";
 
 function back(params: Record<string, string>): never {
@@ -22,6 +24,16 @@ export async function signIn(formData: FormData) {
   if (email) await rememberEmail(email);
   if (!email || !password) back({ error: "missing_fields", ...keep });
   if (!looksLikeEmail(email)) back({ error: "invalid_email", ...keep });
+
+  // Slows down password guessing: per visitor and per account, shared by
+  // every server instance.
+  const ip = clientIp(await headers());
+  if (
+    !(await rateLimitShared(`login-ip:${ip}`, 20, 10 * 60 * 1000)).ok ||
+    !(await rateLimitShared(`login-email:${email}`, 10, 10 * 60 * 1000)).ok
+  ) {
+    back({ error: "rate_limit", ...keep });
+  }
 
   const supabase = await createClient();
   let failure: string | null = null;

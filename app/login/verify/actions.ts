@@ -5,6 +5,7 @@ import { codeForAuthError } from "@/lib/auth-messages";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
 import { cleanCode } from "@/lib/two-step";
+import { rateLimitShared } from "@/lib/rate-limit";
 
 /** The second step of logging in: checks the code and upgrades this session. */
 export async function verifyCode(formData: FormData) {
@@ -22,6 +23,10 @@ export async function verifyCode(formData: FormData) {
   const factors = (user.factors ?? []).filter((f) => f.status === "verified" && f.factor_type === "totp");
   if (factors.length === 0) redirect(redirectTo);
   if (!code) back("wrong_code");
+
+  // A six digit code can be guessed with enough tries, so each account gets
+  // 10 tries per 10 minutes, shared by every server instance.
+  if (!(await rateLimitShared(`two-step:${user!.id}`, 10, 10 * 60 * 1000)).ok) back("rate_limit");
 
   let failure: string | null = "wrong_code";
   try {

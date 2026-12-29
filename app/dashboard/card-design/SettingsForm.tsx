@@ -116,7 +116,7 @@ function ImageField({
           type="file"
           name={fieldName}
           ref={field.inputRef}
-          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+          accept="image/png,image/jpeg,image/webp"
           onChange={field.onChange}
           className="hidden"
         />

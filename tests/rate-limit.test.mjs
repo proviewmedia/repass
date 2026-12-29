@@ -24,4 +24,6 @@ test("clientIp reads the first forwarded address", () => {
   assert.equal(clientIp(h({ "x-forwarded-for": "203.0.113.5, 10.0.0.1" })), "203.0.113.5");
   assert.equal(clientIp(h({ "x-real-ip": "198.51.100.7" })), "198.51.100.7");
   assert.equal(clientIp(h({})), "unknown");
+  // Vercel's own header wins over a forwarded list a visitor could pad.
+  assert.equal(clientIp(h({ "x-real-ip": "198.51.100.7", "x-forwarded-for": "1.2.3.4" })), "198.51.100.7");
 });

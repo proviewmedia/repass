@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { encrypt, verifyState } from "@/lib/crypto";
+import { currentUserOwnsBusiness } from "@/lib/oauth-owner";
 import { exchangeCodeForToken, isValidShopDomain, registerWebhooks, verifyQueryHmac } from "@/lib/shopify";
 
 export async function GET(request: NextRequest) {
@@ -31,6 +32,11 @@ export async function GET(request: NextRequest) {
   const verified = verifyState(state);
   if (!verified) {
     settingsUrl.searchParams.set("error", "This connection link expired or is invalid. Try connecting again.");
+    return NextResponse.redirect(settingsUrl);
+  }
+
+  if (!(await currentUserOwnsBusiness(verified.businessId))) {
+    settingsUrl.searchParams.set("error", "That link was for a different shop. Please connect from this page while signed in.");
     return NextResponse.redirect(settingsUrl);
   }
 

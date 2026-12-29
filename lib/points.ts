@@ -87,44 +87,47 @@ export async function awardPoints({
 
   const tiers: RewardTier[] = (tierRows || []).map((t) => ({ pointsCost: t.points_cost, label: t.label }));
 
-  const oldBalance = customer.points_balance;
   const appliedDelta = delta ?? business.points_per_action;
-  const newBalance = oldBalance + appliedDelta;
-
-  if (newBalance < 0) {
-    throw new Error("Refusing to apply a point delta that would make the balance negative");
+  if (!Number.isInteger(appliedDelta) || appliedDelta === 0) {
+    throw new Error("Point delta must be a non-zero whole number");
   }
+
+  // The balance check, the balance change and the ledger row all happen in
+  // one database call (apply_point_delta), so two requests at the same moment
+  // can't both spend the same points. A duplicate externalEventId hits the
+  // unique index inside that call and nothing is applied.
+  const { data: applied, error: applyError } = await supabase
+    .rpc("apply_point_delta", {
+      p_customer_id: customerId,
+      p_business_id: businessId,
+      p_delta: appliedDelta,
+      p_source: source,
+      p_external_event_id: externalEventId ?? null,
+    })
+    .single<{ old_balance: number; new_balance: number; duplicate: boolean }>();
+
+  if (applyError || !applied) {
+    if (applyError?.message?.includes("insufficient_points")) {
+      throw new Error("Refusing to apply a point delta that would make the balance negative");
+    }
+    throw new Error(`Failed to apply points: ${applyError?.message ?? "no result"}`);
+  }
+
+  if (applied.duplicate) {
+    return { status: "duplicate", newBalance: applied.old_balance, newlyReachedTiers: [] };
+  }
+
+  const oldBalance = applied.old_balance;
+  const newBalance = applied.new_balance;
 
   const newlyReachedTiers: NewlyReachedTier[] = (tierRows || [])
     .filter((t) => oldBalance < t.points_cost && t.points_cost <= newBalance)
     .sort((a, b) => a.points_cost - b.points_cost)
     .map((t) => ({ id: t.id, pointsCost: t.points_cost, label: t.label }));
 
-  // Insert the ledger row first — a plain insert (never upsert/onConflict, which
-  // can't target a partial unique index) so a duplicate externalEventId hits the
-  // partial unique index on (business_id, external_event_id) and 23505s. That
-  // failure means this exact event was already processed: stop before touching the
-  // balance or the wallet pass, so a retried webhook can't double-apply.
-  const { error: eventError } = await supabase.from("point_events").insert({
-    customer_id: customerId,
-    business_id: businessId,
-    delta: appliedDelta,
-    resulting_balance: newBalance,
-    source,
-    external_event_id: externalEventId ?? null,
-  });
-
-  if (eventError) {
-    if (eventError.code === "23505") {
-      return { status: "duplicate", newBalance: oldBalance, newlyReachedTiers: [] };
-    }
-    throw new Error(`Failed to record point event: ${eventError.message}`);
+  if (extraCustomerFields && Object.keys(extraCustomerFields).length > 0) {
+    await supabase.from("customers").update(extraCustomerFields).eq("id", customerId);
   }
-
-  await supabase
-    .from("customers")
-    .update({ points_balance: newBalance, ...extraCustomerFields })
-    .eq("id", customerId);
 
   const branding = toPassBusinessInput(business, tiers);
 

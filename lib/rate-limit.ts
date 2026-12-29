@@ -39,11 +39,37 @@ function prune(now: number) {
   if (buckets.size >= MAX_KEYS) buckets.clear();
 }
 
+/**
+ * The same limit kept in the database (hit_rate_limit), so every server
+ * instance shares one count. Falls back to the in-memory limit if the
+ * database can't be reached, so a database hiccup never locks people out.
+ */
+export async function rateLimitShared(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
+  const local = rateLimit(key, limit, windowMs);
+  if (!local.ok) return local;
+  try {
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    const { data, error } = await createAdminClient().rpc("hit_rate_limit", {
+      p_key: key,
+      p_limit: limit,
+      p_window_seconds: Math.ceil(windowMs / 1000),
+    });
+    if (error) return local;
+    return data === false ? { ok: false, retryAfterMs: windowMs } : local;
+  } catch {
+    return local;
+  }
+}
+
 /** The visitor's address as Vercel reports it, for keying the limit. */
 export function clientIp(headerList: { get(name: string): string | null }): string {
+  // Vercel sets x-real-ip itself. x-forwarded-for can carry extra addresses a
+  // visitor added, so it is only the fallback.
+  const real = headerList.get("x-real-ip")?.trim();
+  if (real) return real;
   const forwarded = headerList.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0].trim() || "unknown";
-  return headerList.get("x-real-ip")?.trim() || "unknown";
+  return "unknown";
 }
 
 /** For tests only. */
