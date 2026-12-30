@@ -27,7 +27,7 @@ export default async function UnsubscribePage({
       <AuthShell title="That link didn't work" subtitle="It may have been cut off when it was copied.">
         <p className="au-sub">
           Open the unsubscribe link from the email again, or write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and
-          we'll take you off by hand.
+          we&apos;ll take you off by hand.
         </p>
       </AuthShell>
     );
@@ -39,12 +39,12 @@ export default async function UnsubscribePage({
         title="You're unsubscribed"
         subtitle={
           <>
-            We won't send <b>{email}</b> reminders or other marketing email again.
+            We won&apos;t send <b>{email}</b> reminders or other marketing email again.
           </>
         }
         footer={<Link href="/">Go to the home page</Link>}
       >
-        <p className="au-sub">You'll still get emails you ask for, like password resets and login codes.</p>
+        <p className="au-sub">You&apos;ll still get emails you ask for, like password resets and login codes.</p>
       </AuthShell>
     );
   }
@@ -58,7 +58,7 @@ export default async function UnsubscribePage({
         </>
       }
     >
-      {searchParams.error && <AuthMessage tone="error">That didn't go through. Please try again in a moment.</AuthMessage>}
+      {searchParams.error && <AuthMessage tone="error">That didn&apos;t go through. Please try again in a moment.</AuthMessage>}
       <form action={confirmUnsubscribe}>
         <input type="hidden" name="t" value={token} />
         <AuthSubmit pendingText="Unsubscribing">Unsubscribe</AuthSubmit>
