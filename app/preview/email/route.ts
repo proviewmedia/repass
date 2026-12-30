@@ -14,6 +14,8 @@ export function GET(request: NextRequest) {
     email: "owner@example.com",
     businessName: withShop ? "Little Ember Coffee" : null,
     baseUrl: appBaseUrl(),
+    unsubscribeUrl: `${appBaseUrl()}/unsubscribe?t=preview`,
+    mailingAddress: request.nextUrl.searchParams.get("address") ?? undefined,
   });
   const subject = email.subject.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const page = email.html.replace(

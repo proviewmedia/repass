@@ -3,6 +3,7 @@ import { buildCustomerCardEmail, loadCustomerCardEmail } from "@/lib/emails/cust
 import { buildBusinessWelcomeEmail } from "@/lib/emails/business-welcome";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { buildUnpaidFollowupEmail } from "@/lib/emails/unpaid-followup";
+import { optOutOneClickUrl, optOutPageUrl } from "@/lib/email-opt-out";
 
 let cached: Resend | null = null;
 
@@ -28,7 +29,7 @@ const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || "Repass Connect <onboarding@
 // Callers then report success to the user and no email exists. Converting
 // the error into a throw is what makes those failures visible to the
 // try/catch and logging the callers already have.
-async function send(payload: { to: string; subject: string; html: string; text?: string }) {
+async function send(payload: { to: string; subject: string; html: string; text?: string; headers?: Record<string, string> }) {
   const { error } = await getResend().emails.send({ from: FROM_EMAIL, ...payload });
   if (error) {
     throw new Error(`Resend rejected the email: ${error.name}: ${error.message}`);
@@ -53,7 +54,16 @@ export async function sendWalletLinkEmail(
 
 /** The one week reminder for owners who signed up but haven't gone live (lib/emails/unpaid-followup.ts). */
 export async function sendUnpaidFollowupEmail(to: string, opts: { businessName: string | null; baseUrl: string }) {
-  await send({ to, ...buildUnpaidFollowupEmail({ email: to, ...opts }) });
+  // List-Unsubscribe lets Gmail and Apple Mail show their own unsubscribe
+  // button, which posts straight to /api/unsubscribe (RFC 8058).
+  await send({
+    to,
+    ...buildUnpaidFollowupEmail({ email: to, ...opts, unsubscribeUrl: optOutPageUrl(opts.baseUrl, to) }),
+    headers: {
+      "List-Unsubscribe": `<${optOutOneClickUrl(opts.baseUrl, to)}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  });
 }
 
 /** Tells us a shopper asked a Shopify store for their data. We have 30 days to answer the store. */
