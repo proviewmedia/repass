@@ -10,10 +10,13 @@
 //     unpaid or canceled. So paying shops, shops in their free month, and
 //     shops that paid before and left are never emailed;
 //   - they aren't a Repass admin;
-//   - they haven't had this email before (owner_emails).
+//   - they haven't had this email before (owner_emails);
+//   - they haven't opted out of Repass marketing email (email_opt_outs).
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { UNPAID_FOLLOWUP_KIND } from "@/lib/emails/unpaid-followup";
+import { normalizeEmail } from "@/lib/email-opt-out";
+import { optedOut } from "@/lib/email-opt-out-store";
 
 const DAY = 24 * 60 * 60 * 1000;
 export const FOLLOWUP_MIN_AGE_DAYS = 7;
@@ -62,12 +65,13 @@ export async function findFollowupCandidates(admin: SupabaseClient, now = new Da
   if (adminError) throw adminError;
   if (sentError) throw sentError;
 
+  const unsubscribed = await optedOut(admin, inWindow.map((u) => u.email!));
   const adminIds = new Set((admins ?? []).map((a) => a.user_id));
   const sentIds = new Set((sent ?? []).map((s) => s.user_id));
 
   const candidates: FollowupCandidate[] = [];
   for (const user of inWindow) {
-    if (adminIds.has(user.id) || sentIds.has(user.id)) continue;
+    if (adminIds.has(user.id) || sentIds.has(user.id) || unsubscribed.has(normalizeEmail(user.email!))) continue;
     const owned = (businesses ?? []).filter((b) => b.owner_user_id === user.id);
     const everSubscribed = owned.some(
       (b) => !!b.stripe_subscription_id || !NEVER_PAID_STATUSES.has(String(b.subscription_status ?? "")),

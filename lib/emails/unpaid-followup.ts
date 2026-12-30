@@ -3,6 +3,7 @@
 // are ready for it. Sent by app/api/cron/unpaid-followup, once per owner.
 
 import { FONT, INK, MUTED, button, emailShell, escapeHtml, heading, paragraph, section } from "@/lib/emails/shell";
+import { MAILING_ADDRESS } from "@/lib/contact";
 
 export const UNPAID_FOLLOWUP_KIND = "unpaid_followup_7d";
 
@@ -10,7 +11,12 @@ export function buildUnpaidFollowupEmail(opts: {
   email: string;
   businessName: string | null;
   baseUrl: string;
+  /** The page that opts this owner out (lib/email-opt-out.ts). */
+  unsubscribeUrl: string;
+  /** Postal address for the footer; defaults to MAILING_ADDRESS. */
+  mailingAddress?: string;
 }) {
+  const address = (opts.mailingAddress ?? MAILING_ADDRESS).trim();
   const shop = opts.businessName ? escapeHtml(opts.businessName) : null;
   const hasShop = !!opts.businessName;
   const ctaUrl = `${opts.baseUrl}${hasShop ? "/dashboard" : "/onboarding"}`;
@@ -67,7 +73,10 @@ export function buildUnpaidFollowupEmail(opts: {
         ? "Go live and your regulars can add your card to their phone today. First month free."
         : "Set up your shop in a minute and try the card on your phone, free.",
       rows,
-      footer: `You're getting this because you created a Repass Connect account with ${escapeHtml(opts.email)}. This is the only reminder we'll send.`,
+      footer:
+        `You're getting this because you created a Repass Connect account with ${escapeHtml(opts.email)}. This is the only reminder we'll send.` +
+        `<br><a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:${MUTED};text-decoration:underline;">Unsubscribe from Repass emails like this</a>` +
+        (address ? `<br>Repass Connect, ${escapeHtml(address)}` : ""),
     }),
     text: [
       hasShop ? `${opts.businessName}'s card is ready when you are` : "Your loyalty card is one step away",
@@ -88,6 +97,8 @@ export function buildUnpaidFollowupEmail(opts: {
       "First month free, then from $24.99 a month per location, or $249 a year. Cancel any time.",
       "",
       `You're getting this because you created a Repass Connect account with ${opts.email}. This is the only reminder we'll send.`,
+      `Unsubscribe from Repass emails like this: ${opts.unsubscribeUrl}`,
+      ...(address ? [`Repass Connect, ${address}`] : []),
     ].join("\n"),
   };
 }
