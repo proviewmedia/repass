@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { isLive } from "@/lib/subscription";
+import { hasTwoStep } from "@/lib/two-step";
 import OnboardingTour from "./OnboardingTour";
 import { SetupStep, StatCard } from "./parts";
 
@@ -117,6 +118,9 @@ export default async function DashboardPage({
     .maybeSingle();
 
   const active = isLive(business.subscription_status);
+  // Owners see their customers' names, emails and phones, so we ask every
+  // owner to turn on two-step login until they have.
+  const twoStepOn = hasTwoStep(user);
   // First time walkthrough: opens by itself once, before the shop goes live,
   // and any time from "Take the tour".
   const tourOpen =
@@ -159,6 +163,11 @@ export default async function DashboardPage({
       label: "POS connected",
       done: !!posConnection,
       href: "/dashboard/settings/connections",
+    },
+    {
+      label: "Two-step login on",
+      done: twoStepOn,
+      href: "/two-step",
     },
     {
       label: "Subscription active",
@@ -244,6 +253,14 @@ export default async function DashboardPage({
               />
               <SetupStep
                 number={4}
+                title="Turn on two-step login"
+                detail="Protects your customers' details. After your password, you'll type a short code from an app on your phone."
+                done={twoStepOn}
+                href="/two-step"
+                action="Turn on"
+              />
+              <SetupStep
+                number={5}
                 title="Go live, first month free"
                 detail="Opens your sign up link and QR codes for customers. Then $24.99 a month, or $249 a year. Cancel any time."
                 done={false}
@@ -274,6 +291,18 @@ export default async function DashboardPage({
             delta={rewardsThisWeek ?? 0}
           />
         </div>
+
+        {active && !twoStepOn && (
+          <Alert variant="warning" className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              Protect your customers&apos; details: turn on two-step login, so a stolen password alone can&apos;t get
+              into your shop.
+            </span>
+            <Button asChild size="sm">
+              <a href="/two-step">Turn on two-step login</a>
+            </Button>
+          </Alert>
+        )}
 
         {active && <SetupStatusChips items={setupItems} />}
 
